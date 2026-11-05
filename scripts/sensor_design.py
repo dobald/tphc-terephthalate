@@ -378,6 +378,8 @@ def design():
             fh.write(dna[i:i + 60] + "\n")
     print("\n  wrote %s" % os.path.relpath(out_p, PROJECT_ROOT))
 
+    audit_dna(dna, "mTPAsense3.2 sensor CDS")
+
     print("\n  CAVEATS -- first-pass design, NOT a synthesis-ready order:")
     print("   * Codon optimisation is most-frequent-codon with homopolymer breaking.")
     print("     It does NOT model mRNA secondary structure, CpG content, cryptic")
@@ -390,6 +392,95 @@ def design():
     print("   * Untested predictions: expression level, folding at 37 C in")
     print("     mammalian cytosol, and pKa. The pKa is unpublished and is the one")
     print("     measurement that would most reduce uncertainty here.")
+    return 0
+
+
+def audit_dna(dna, label="CDS"):
+    """
+    Vendor preflight: report what a synthesis house or a myeloid cell will
+    object to, WITHOUT changing the sequence.
+
+    This does not replace a vendor optimiser -- it cannot model mRNA secondary
+    structure, and the two-synonym codon table above has too little freedom to
+    fix everything it finds. It exists so the objections are known BEFORE the
+    sequence is submitted, and so the gap between our optimiser and a real one
+    is explicit rather than a line in a caveat.
+
+    CpG deserves special weight HERE. The host is a macrophage: CpG-rich
+    nucleic acid is an innate-immune substrate, and CpG density also tracks
+    transgene silencing. The bacterial source construct had no reason to care.
+    """
+    n = len(dna)
+    print("\n  " + "-" * 68)
+    print("  VENDOR PREFLIGHT: %s (%d nt)" % (label, n))
+    print("  " + "-" * 68)
+
+    gc = 100.0 * (dna.count("G") + dna.count("C")) / n
+    cpg = dna.count("CG")
+    # Expected CpG if bases were independent at this composition.
+    exp_cpg = n * (dna.count("C") / n) * (dna.count("G") / n)
+    print("  overall GC                  %.1f%%" % gc)
+    print("  CpG dinucleotides           %d  (%.1f per 100 nt, obs/exp %.2f)"
+          % (cpg, 100.0 * cpg / n, cpg / exp_cpg if exp_cpg else 0.0))
+
+    # Sliding GC window -- vendors commonly reject <30% or >70% in 50 nt.
+    win, bad = 50, []
+    for i in range(0, n - win + 1):
+        w = dna[i:i + win]
+        g = (w.count("G") + w.count("C")) / win
+        if g > 0.70 or g < 0.30:
+            bad.append((i, 100.0 * g))
+    if bad:
+        worst = max(bad, key=lambda t: abs(t[1] - 50.0))
+        print("  GC windows out of 30-70%%    %d of %d  (worst %.0f%% at nt %d)"
+              % (len(bad), n - win + 1, worst[1], worst[0]))
+    else:
+        print("  GC windows out of 30-70%%    none of %d" % (n - win + 1))
+
+    runs = []
+    cur = 1
+    for i in range(1, n):
+        cur = cur + 1 if dna[i] == dna[i - 1] else 1
+        if cur >= 5:
+            runs.append((i - cur + 1, dna[i], cur))
+    longest = max((r[2] for r in runs), default=0)
+    print("  homopolymer runs >=5        %d  (longest %d)"
+          % (len({r[0] for r in runs}), longest))
+
+    # Cryptic splice donors. Consensus 5' site is (C/A)AG|GURAGU; GGTAAG and
+    # GGTGAG are the two commonest cores and are what vendors screen first.
+    donors = {m: dna.count(m) for m in ("GGTAAG", "GGTGAG")}
+    print("  cryptic splice donor cores  %s"
+          % ", ".join("%s x%d" % kv for kv in donors.items()))
+
+    # Direct repeats long enough to trouble synthesis or assembly.
+    seen, reps = {}, set()
+    k = 14
+    for i in range(n - k + 1):
+        sub = dna[i:i + k]
+        if sub in seen:
+            reps.add(sub)
+        else:
+            seen[sub] = i
+    print("  direct repeats >=%d nt       %d" % (k, len(reps)))
+
+    motifs = {m: dna.count(v) for m, v in AVOID_MOTIFS.items()}
+    print("  polyA hexamers              %s"
+          % ", ".join("%s x%d" % kv for kv in motifs.items()))
+
+    print("""
+  HOW TO READ THIS. None of these is automatically fatal; they are the
+  things a vendor quote comes back queried on. Act on them in this order:
+    1. Any GC window outside 30-70% -- the commonest cause of a failed or
+       repriced synthesis.
+    2. Splice donor cores and polyA hexamers -- these truncate transcripts
+       in mammalian cells and are cheap to remove.
+    3. CpG density -- relevant to silencing and to innate sensing in a
+       macrophage host. A vendor optimiser can lower it systematically;
+       ours cannot.
+    4. Repeats and long homopolymers -- synthesis and sequencing artefacts.
+  STILL NOT CHECKED BY ANYTHING HERE: mRNA secondary structure, codon-pair
+  bias, and 5' UTR folding. Those need the vendor's tool. Run it.""")
     return 0
 
 
@@ -504,11 +595,28 @@ def selftest():
     except AssertionError:
         checks.append(("out-of-range number raises", True))
 
+    # The codon optimiser and the new motif screen, on a synthetic protein.
+    # This is what checks that AVOID_MOTIFS is actually enforced -- the real
+    # CDS cannot be built here, so without this the polyA screen is untested.
+    test_prot = "M" + "".join(rng.choice(pool + CONTROL_EXPECTED_WT)
+                              for _ in range(600))
+    test_dna = KOZAK + back_translate(test_prot) + "TGA"
+    for name, site in AVOID_ALL.items():
+        checks.append(("optimiser removed %s (%s)" % (name, site),
+                       site not in test_dna))
+    checks.append(("CDS is a whole number of codons",
+                   (len(test_dna) - len(KOZAK)) % 3 == 0))
+    from Bio.Seq import Seq
+    checks.append(("optimiser round-trips through translation",
+                   str(Seq(test_dna[len(KOZAK):]).translate()).rstrip("*")
+                   == test_prot))
+
     for label, ok in checks:
         print("  %-58s %s" % (label, "PASS" if ok else "FAIL"))
     allok = all(ok for _, ok in checks)
-    print("\n  %s" % ("Mapping is correct on the synthetic topology."
+    print("\n  %s" % ("Mapping and optimiser are correct on synthetic input."
                       if allok else "FAILED -- do not emit a control."))
+    audit_dna(test_dna, "synthetic %d-residue test CDS" % len(test_prot))
     print("\n  NOTE: this validates the MAPPING, not the biology. It cannot")
     print("  confirm that crystal 163/250 are the right residues to mutate --")
     print("  that rests on the published contact geometry (CLAUDE.md S2).")
@@ -585,6 +693,8 @@ def control():
             fh.write(dna[i:i + 60] + "\n")
     print("\n  wrote %s" % os.path.relpath(out_p, PROJECT_ROOT))
 
+    audit_dna(dna, "binding-dead control CDS")
+
     print("\n  HOW TO READ THE PAIR:")
     print("    both respond  -> artefact (pH, expression drift, focus)")
     print("    only sensor   -> terephthalate")
@@ -606,15 +716,29 @@ def expression_context():
     order, because the delivery route has to be fixed first.
     """
     print("\n" + "=" * 74)
-    print("EXPRESSION CONTEXT  (unresolved until this is chosen)")
+    print("EXPRESSION CONTEXT  (host decided; promoter/vector still open)")
     print("=" * 74)
     print("""
-  WHY IT BLOCKS ORDERING. CLAUDE.md S3 item 4 commits to MACROPHAGES, not
-  HeLa. That choice is right -- macrophages are the physiologically relevant
-  cell and already the host for uptake of these exact particles -- but it
-  constrains delivery in ways a bare CDS does not capture.
+  ✅ HOST DECIDED 2026-11-05: THP-1 (human monocyte line), PMA-differentiated.
+     Consequences, all of which the current design already satisfies or now
+     specifies:
+       * HUMAN codon optimisation is CORRECT as emitted. (Had RAW264.7 been
+         chosen the construct would have needed re-optimising for mouse --
+         that is why the host had to be fixed before ordering, not after.)
+       * TRANSDUCE WHILE THE MONOCYTES ARE STILL DIVIDING, then differentiate
+         with PMA. This sidesteps the SAMHD1 restriction below entirely and
+         removes any need for Vpx-VLP. It is the cheapest correct route.
+       * THP-1 is also the line used in the true-to-life MNPL toxicology
+         literature, so it is the cell where the two literatures the pitch
+         wants to join actually meet (CLAUDE.md S3 item 4e).
+     Still open within that choice: promoter, selection, 3' end, format.
 
-  DELIVERY -- the solid finding, and the one that will bite.
+  WHY IT STILL BLOCKS ORDERING. CLAUDE.md S3 item 4 commits to MACROPHAGES,
+  not HeLa. That choice is right -- macrophages are the physiologically
+  relevant cell and already the host for uptake of these exact particles --
+  but it constrains delivery in ways a bare CDS does not capture.
+
+  DELIVERY -- the solid finding, and why the pre-PMA route matters.
     Non-dividing myeloid cells restrict lentiviral reverse transcription via
     SAMHD1, which holds dNTP pools below the Km of RT. Vpx delivered in VLPs
     degrades SAMHD1 and relieves the block; this is reported for both primary
@@ -625,9 +749,10 @@ def expression_context():
       * Vpx relief is INCOMPLETE -- SAMHD1 knockdown outperforms Vpx-VLP.
       * Vpx does NOT work in undifferentiated monocytes, and needs active
         dNTP biosynthesis.
-      * For THP-1 specifically there is a way around all of it: transduce
-        while the monocytes are still DIVIDING, then differentiate with PMA.
-        Cheapest route; prefer it unless primary cells are required.
+      * For THP-1 -- the chosen host -- there is a way around all of it:
+        transduce while the monocytes are still DIVIDING, then differentiate
+        with PMA. This is the selected route. Vpx-VLP is only needed if the
+        work later moves to primary human MDM.
 
   PROMOTER -- genuinely unsettled; do NOT assume CMV is silenced.
     An earlier working assumption in this project was that macrophages
@@ -774,8 +899,26 @@ def main():
                     help="print the unresolved expression-context decisions")
     ap.add_argument("--selftest", action="store_true",
                     help="test the crystal->construct mapping synthetically")
+    ap.add_argument("--audit", action="store_true",
+                    help="vendor preflight on the emitted CDSs")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args()
+
+    if a.audit:
+        rc, found = 1, False
+        for fn, label in (("mammalian_tpa_sensor.fasta", "sensor CDS"),
+                          ("mammalian_tpa_sensor_control.fasta", "control CDS")):
+            p = os.path.join(PROJECT_ROOT, "results", fn)
+            if not os.path.isfile(p):
+                continue
+            found = True
+            f = read_fasta(p)
+            dna = next(v for k, v in f.items() if "cds" in k.lower())
+            rc = audit_dna(dna, label)
+        if not found:
+            print("Nothing to audit -- run --design (and --control) first.")
+            return 1
+        return rc
 
     # These two read no sequence data, so they must work without the FASTA --
     # which matters, because the FASTA is withheld from the repository.

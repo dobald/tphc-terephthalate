@@ -692,9 +692,100 @@ the rate is unknown, a cytosolic null is ambiguous between "no hydrolysis" and
 "no escape". HPLC of the medium against a TPA standard does not depend on
 escape and separates them. **The sensor alone cannot.**
 
+⚠️ **PARTIALLY SUPERSEDED THE SAME DAY by item 7 — read it before acting on
+this.** The two-arm recommendation stands, but "run both arms together" does
+NOT: the sensor and the medium assay have no overlapping particle dose. Item 7
+has the numbers and the fix.
+
 🆕 **This also sharpens the §4e gap claim:** it is not merely "no mammalian TPA
 sensor exists" — **the entire lumen → cytosol → medium route has never been
 measured in a mammalian cell.**
+
+**7. 🔬 CONCENTRATION BUDGET, PRECIPITATION AND INSTRUMENT COVERAGE
+(2026-11-05).** `results/tpa_quantification_analysis.md`;
+`python -m scripts.tpa_quantification` (`--budget`/`--precip`/`--methods`).
+Closes the "unknown local concentration" flag in next-steps item 5.
+
+**THE DRIVING FACT: solid PET is a 7.2 M depot of TPA equivalents**
+(1.38 g/cm³ ÷ 192.17 g/mol). A particle is not a dilute reagent.
+
+**7a. Lumenal concentration is set by the particle/compartment VOLUME RATIO,
+so it is roughly scale-invariant.** A phagosome fits its cargo:
+
+| Particle | Compartment | Total TPA (100% hydrolysis) |
+|---|---|---|
+| 138 nm | 0.5 µm lysosome | 146–160 mM |
+| 138 nm | 1 µm lysosome | 18–20 mM |
+| any size | 1.2× tight-fit | **4.0–4.4 M** |
+| any size | 2.0× tight-fit | 865–950 mM |
+
+The ladder's environmentally relevant end (cryomilled 1–5 µm) **is** the
+tight-fit case. One 138 nm particle per cell = **3.3–9.9 µM** whole-cell. A
+single 5 µm particle carries more TPA than a cell can hold at any sane
+concentration, so at the far end the realistic regime is **partial surface
+erosion**, not complete hydrolysis.
+
+**7b. ⚠️ THE PRECIPITATION RISK IS THE FREE DIACID, NOT THE CALCIUM SALT.**
+Item 6's passing worry about calcium terephthalate (urinary stones in rats)
+named the wrong salt. Only the **neutral** species is poorly soluble (102 µM
+measured, 25 °C), so the total-TPA ceiling is `S / α(H₂A)`:
+
+| Lumen pH | Ceiling (1× S) |
+|---|---|
+| 4.5 | **1.87 mM** |
+| 5.0 | **11.2 mM** |
+| 5.5 | 90.1 mM |
+| 7.2 cytosol | 202 M |
+
+- **The ceiling is LOWEST at LOW pH** — opposite to the usual intuition. A
+  phagolysosome that acidifies well is *more* likely to precipitate its product.
+- **The cytosol cannot precipitate TPA at all** (ceiling hundreds of molar).
+  An independent argument for cytosolic sensing, separate from the pKa one.
+- Against lumenal loads of tens of mM to molar, **precipitation is expected by
+  1–2 orders of magnitude at every lumenal pH.** The adverse (ALOGPS, ~100×
+  high) solubility value narrows the claim to the ladder's far end, not away.
+- **Calcium is a plausible crystal NUCLEUS, an implausible SINK:** only
+  ~0.5 mM Ca²⁺ is available (400–600 µM, macrophages, Christensen 2002), so it
+  can remove only a few per cent of the load. **Ca-terephthalate Ksp was NOT
+  FOUND — it is scanned, never asserted.**
+- ⚠️ **A bafilomycin control is NOT single-variable here:** raising lumenal pH
+  collapses lysosomal Ca²⁺ by orders of magnitude.
+- **Crystals in a phagolysosome are a canonical NLRP3 trigger** (urate, silica,
+  cholesterol, CPPD). So intracellular hydrolysis could turn an inert particle
+  into a crystalline insult — the product becoming the hazard, on top of the
+  known efferocytosis suppression. **Hypothesis with an arithmetic basis, NOT a
+  result.** Cheap co-assays: IL-1β, LDH, cathepsin B, galectin-3 puncta,
+  polarised-light/Raman for birefringent material.
+
+**7c. ⚠️⚠️ THE TWO PLANNED READOUTS DO NOT OVERLAP AT ANY PARTICLE DOSE. This
+is a DESIGN error, not a measurement error.**
+
+| Arm | Required dose (10⁵ cells, 500 µL) |
+|---|---|
+| sensor at Kd | **0.031 particles/cell** (1 per 32 cells) |
+| sensor, top of range | **0.31 particles/cell** |
+| MS/MS LOD → LOQ | 11.6 → 37.9 particles/cell |
+| HPLC-UV LOD → linear | 91.6 → 304 particles/cell |
+
+**One particle per cell is already 3.2× above the top of the sensor's range.**
+Gap to the cheapest usable medium reading: ~120×; to HPLC-UV's linear range:
+~1000×. **Root cause: Kd 203 nM was optimised for DETECTION, not
+QUANTIFICATION**, and a ladder needs graded comparison, not a binary indicator.
+
+Fixes, in order of cost: **(1) different doses per arm**, cross-calibrated on
+fraction hydrolysed — free and probably sufficient; **(2) early kinetics, not
+endpoint** — read the initial rate before saturation, no new construct, and a
+rate is what the ladder wants; (3) MS/MS instead of HPLC-UV (~8× lower dose);
+(4) a deliberately WEAKER sensor (low-µM Kd). ⚠️ Option 4 has a scope tension:
+§1 rules out binder redesign, but that was about *improving* affinity for a
+therapeutic — *degrading* it for dynamic range is assay engineering. Flagged,
+not decided; 1–3 come first.
+
+⚠️ **All of 7c assumes TPA ACCUMULATES.** Cytosolic TPA is really a steady state
+between lumenal escape and plasma-membrane efflux and neither rate is measured,
+so the true level could sit anywhere across three orders of magnitude.
+**Titrate the dose over a wide range — these numbers set the bracket, not the
+answer.**
 
 ### ✅ What survives and is worth keeping
 
@@ -809,6 +900,14 @@ measured in a mammalian cell.**
    already the host for uptake studies of these exact particles (§3 item 4a).
 5. **Measure product toxicity** — TPA + ethylene glycol released intracellularly
    at unknown local concentration; the ACS Nano authors flag this as unaddressed.
+   **🆕 The concentration is no longer unknown — see §3 item 7.** Lumenal TPA is
+   tens of mM to molar, which exceeds the free-acid solubility ceiling at every
+   lumenal pH, so **precipitation inside the phagolysosome is expected** and
+   crystals there are a canonical NLRP3 trigger. The specific testable risk is
+   that hydrolysis turns an inert particle into a crystalline insult. Run
+   IL-1β, LDH, cathepsin B / galectin-3 and polarised-light imaging alongside
+   the ladder. **Ethylene glycol is still untreated** — permeant and soluble, so
+   no precipitation risk, but its own toxicity is open.
 6. **Before writing any of this up, search again.** Two pitches have died on
    unsearched gaps. The current one survived ~10 queries, not a systematic review.
 
@@ -971,14 +1070,30 @@ The open work is largely experimental, but the scope change created one
    selection against the published TphC-iV283–sf-cpGFP fusion, linker design,
    and a pH-response prediction. This is real, bounded, in-scope computational
    work on a construct that does not yet exist (§3 item 4e).
-   **DONE, plus the binding-dead control and the polyA screen (2026-11-05).**
+   **DONE, plus the binding-dead control, the polyA screen and the vendor
+   preflight (2026-11-05).**
+
+   ✅ **HOST DECIDED 2026-11-05: THP-1 (human), PMA-differentiated.**
+   - **Human codon optimisation is therefore CORRECT as emitted.** Had
+     RAW264.7 been chosen the construct would have needed re-optimising for
+     mouse — which is why the host had to be fixed before ordering.
+   - **Transduce while the monocytes are still DIVIDING, then PMA.** This
+     sidesteps SAMHD1 entirely and removes any need for Vpx-VLP. Vpx is only
+     needed if the work later moves to primary human MDM.
+   - THP-1 is also the line used in the true-to-life MNPL toxicology
+     literature, so it is where the two literatures actually meet (§4e).
+
    Remaining before anything is ordered, in order:
-   (a) **choose the expression context** — promoter, delivery, selection, 3′ end
-       (`--expression`); this is the real blocker;
-   (b) **run a vendor codon optimiser** on BOTH final CDSs — ours is first-pass
-       and models no mRNA structure, CpG or splice sites;
+   (a) **promoter / vector / selection / 3′ end** — still open within the THP-1
+       choice (`--expression`). Test EF1α vs CMV; do not assume either.
+   (b) **run a vendor codon optimiser** on BOTH final CDSs. `--audit` now does
+       the in-house half (GC windows, CpG obs/exp, splice-donor cores, polyA
+       hexamers, repeats, homopolymers) and runs automatically inside
+       `--design`/`--control`. It still cannot model **mRNA secondary
+       structure, codon-pair bias or 5′ UTR folding** — those need the vendor.
    (c) regenerate the withheld FASTA and re-run `--annotate`, `--design`,
-       `--control`, `--verify` (see `data/README_tpasense_sequences.md`).
+       `--control`, `--verify`, `--audit`
+       (see `data/README_tpasense_sequences.md`).
 2. Run the **crystallinity ladder** in cells — experimental; needs a bench.
 3. Move to **macrophages** from HeLa.
 4. **Measure product toxicity** — intracellular TPA + ethylene glycol at unknown
@@ -1057,7 +1172,9 @@ tphc-project/
 │   │                            --control (binding-dead twin), --expression,
 │   │                            --selftest (mapping, no FASTA needed) ★
 │   ├── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
-│   └── tpa_transport.py         does lumenal TPA reach a cytosolic sensor? ★
+│   ├── tpa_transport.py         does lumenal TPA reach a cytosolic sensor? ★
+│   └── tpa_quantification.py    concentration budget, precipitation,
+│                                instrument coverage ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──
 │   ├── week3_docking_vs_experiment.md    ★ 6/6 false positives; the core finding
@@ -1070,6 +1187,8 @@ tphc-project/
 │   ├── tpasense_construct_facts.md      ★ TPAsense from source; 3 corrections
 │   ├── preprint_docking_case_study.md    ★ THE PREPRINT DRAFT — all edits here
 │   ├── tpa_transport_analysis.md         ★ TPA escapes the lumen; rate unknown
+│   ├── tpa_quantification_analysis.md    ★ 7 M depot; free-acid precipitation;
+│   │                                       readouts don't overlap on dose
 │   ├── week3_conformer_control.csv       ★ open/apo control, 3 chains
 │   ├── week3_conformer_control_itc.csv   ★ same control, ITC panel
 │   │  ── superseded, kept for provenance ──
