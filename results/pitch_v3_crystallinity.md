@@ -127,8 +127,14 @@ proposed for therapy.
 **TPA can be measured.** Several ways: HPLC against a TPA standard (above); a
 CAR/LuxAB bioluminescence cascade (*iScience* 2022); a TphR transcription-factor
 biosensor with a **1 µM** detection limit (*ACS Synth. Biol.* 2025); and
-TPAsense, a TphC–cpGFP fusion with **Kd 99 nM**. The ACS Nano group's failure to
+TPAsense, a TphC–cpGFP fusion whose best variant, **TPAsense3.2**, reports
+**ΔF/F₀ +3.15 at Kd 203 nM**. The ACS Nano group's failure to
 detect TPA by MS was a limitation of their setup, not of the field.
+
+> ⚠️ *Corrected 2026-11-05: this read "**Kd 99 nM**", which is **TPAsense2** —
+> the weakest of the four published variants (ΔF/F₀ −0.45). This pitch goes to
+> the lab that built TPAsense, so quoting the wrong variant's affinity was the
+> worst place in the project to carry that error.*
 
 **"True-to-life" nanoplastics exist.** Mechanically degraded real consumer
 products, used in mammalian toxicology — including in THP-1 monocytes, which are
@@ -190,7 +196,9 @@ that decides.
    crystallinity actually measured by DSC on each batch, which is the step both
    source papers skipped.
 2. **Deliver the published capsule system** (IsPETase + PEI polyelectrolyte
-   capsules) to macrophages rather than HeLa.
+   capsules) to macrophages rather than HeLa — specifically **THP-1**,
+   transduced while still dividing and then PMA-differentiated, which avoids
+   the SAMHD1 restriction on lentiviral delivery to non-dividing myeloid cells.
 3. **Read out terephthalate**, not fluorescence.
 
 Point 3 is the enabling step and the part I would work on. Fluorescence loss

@@ -47,7 +47,41 @@
   - Applied so far, both on 2026-09-05:
     `pitch_v2_tpa_readout.md` (the TPAsense patent citation) and
     `week3_day14_collaboration_pitch.md` (its pointer to the active pitch).
-  - **No known factual errors remain in the archived pitches.**
+  - **No known factual errors remain in the archived pitches.** Re-checked
+    2026-11-05 against the TPAsense variant correction and **still true** — see
+    the propagation rule below for why they were deliberately left alone.
+
+- **⚠️ WHEN YOU RETRACT OR CORRECT A CLAIM, PROPAGATE IT THE SAME DAY.**
+  This file has now drifted from itself twice. The mechanism is always the
+  same: the correction is written into a §3 item, and the *summary* restatements
+  of that claim are left standing. **Corrections are filed in the detailed
+  sections; stale claims survive in the summaries.** On 2026-11-05 six such
+  contradictions were found in this file alone, including the establishment
+  table still calling TPA measurement "the open gap" four items after §3.4d
+  retracted it.
+
+  **The four places drift lands — check all four, every time:**
+  1. §3's "What is established" table (written once, read first)
+  2. §3's "Immediate next steps" list
+  3. §5's "Next, under the current scope" list
+  4. `results/*.md` — especially `pitch_v3_crystallinity.md`
+
+  **✅ Propagated 2026-11-05 (the TPAsense-variant correction):**
+  `pitch_v3_crystallinity.md` quoted **Kd 99 nM** — TPAsense2, the weakest of
+  four variants — in a pitch addressed to **the lab that built TPAsense**. That
+  was the single worst placement of the error in the repository. Corrected to
+  TPAsense3.2 (Kd 203 nM, ΔF/F₀ +3.15) with a dated note; its delivery step
+  also now names THP-1 and the pre-PMA route. The variant was labelled in
+  `week3_architecture_analysis.md` (×2) and `week3_pet_hydrolase_ph.md`.
+  `tpasense_construct_facts.md` was already correct — it is the source.
+
+  **🚫 The archived pitches were deliberately NOT edited, and that was the
+  right call.** Their figures (Kd 99 nM, ΔF/F −0.45, Tm 59 °C) are *accurate
+  for TPAsense2*, which is the variant they knew about — so nothing in them is
+  factually wrong and the carve-out does not apply. The "6–111× the signal"
+  framing in `pitch_v2_tpa_readout.md` is **reasoning**, which the carve-out
+  explicitly protects even though §3 item 2 marks it stale. Being wrong is what
+  those documents are for. **Do not revisit this.**
 - Do not re-suggest fixes listed in Section 6 (Bug Ledger) — they are already resolved.
 - Always give complete, runnable code — this project runs as real Python scripts/notebook cells now, not pseudocode.
 - Before assuming a fix worked, ask for or check the actual output/error.

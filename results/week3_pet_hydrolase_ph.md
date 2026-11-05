@@ -87,7 +87,7 @@ necessary but not sufficient — it must also be protease-resistant.
 | Component | Status |
 |---|---|
 | TphC recognises terephthalate | ✅ solved (Gautom, Kd 0.364 µM) |
-| TphC transduces a signal | ✅ solved (TPAsense, Kd 99 nM) |
+| TphC transduces a signal | ✅ solved (TPAsense3.2, Kd 203 nM; the 99 nM figure is TPAsense2) |
 | TphC binds PET | ❌ ruled out (esters don't bind) |
 | Selectivity engineering needed | ❌ ruled out (WT already selective) |
 | Recognition is the bottleneck | ❌ ruled out (Tim4; uptake already efficient) |

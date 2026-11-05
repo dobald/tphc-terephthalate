@@ -107,7 +107,9 @@ Strip out the falsified assumptions and the residue is coherent:
 That is a real project with a clear bottleneck. Note what changes:
 
 - **TphC stops being the subject and becomes the assay.** Which is exactly what
-  TPAsense already built it into (TphC-iV283–sf-cpGFP, Kd 99 nM, ΔF/F −0.45).
+  TPAsense already built it into (TphC-iV283–sf-cpGFP; the figures Kd 99 nM,
+  ΔF/F −0.45 are **TPAsense2** specifically — the best variant is
+  **TPAsense3.2, Kd 203 nM, ΔF/F₀ +3.15**; variant labelled 2026-11-05).
 - **The engineering target moves to the enzyme** — specifically acid-tolerance.
 - **CAR-M drops out entirely.** No receptor engineering is required, because
   macrophages already take the particles up.
@@ -152,7 +154,7 @@ monomer" is a bad thing to discover late.
 | Component | Status |
 |---|---|
 | TphC recognises terephthalate specifically | ✅ established (Gautom; Kd 0.364 µM) |
-| TphC can transduce a conformational signal | ✅ established (TPAsense, Kd 99 nM) |
+| TphC can transduce a conformational signal | ✅ established (TPAsense3.2, Kd 203 nM, ΔF/F₀ +3.15; the 99 nM figure is TPAsense2) |
 | TphC can recognise PET particles | ❌ ruled out (esters do not bind) |
 | Selectivity engineering needed | ❌ ruled out (WT already sharply selective) |
 | Recognition is the therapeutic bottleneck | ❌ ruled out (Tim4; uptake already efficient) |
