@@ -79,7 +79,10 @@ each documented in `results/`:
    the lesion worse.
 4. **The binder needed no engineering.** WT TphC is already sharply selective
    (Kd 0.364 µM; monocarboxylates and regioisomers do not bind), and a
-   transducing biosensor already exists (TPAsense, Kd 99 nM).
+   transducing biosensor already exists (TPAsense3.2, **Kd 203 nM**).
+   ⚠️ *Corrected 2026-11-05: this line said "Kd 99 nM", which is **TPAsense2** —
+   the variant this project is NOT using. §3's own table warns against that
+   figure. Use 203 nM / ΔF/F₀ +3.15 (TPAsense3.2) everywhere.*
 
 **CURRENT SCOPE — revised 2026-09-05. The previous scope was retired, not met.**
 
@@ -318,7 +321,7 @@ Everything below is settled; do not re-open without new evidence.
 | Is a better binder needed? | **No** — 0/30 designed variants beat WT, correctly | `week2_day10_master_ranking.md` |
 | Is recognition the bottleneck? | **No** — Tim4; uptake already efficient; particles suppress efferocytosis | `week3_architecture_analysis.md` |
 | Can PET be degraded in a lysosome? | **Yes, demonstrated** — encapsulated IsPETase + PEI proton buffer, HeLa, 2 days | `week3_prior_art_check.md` |
-| Can degradation products be measured? | **NO — the open gap.** MS for TPA/BHET failed | `week3_prior_art_check.md` |
+| Can degradation products be measured? | ~~**NO — the open gap.** MS for TPA/BHET failed~~ ❌ **RETRACTED 2026-09-05 — see §3 item 4d.** TPA measurement is NOT a gap: HPLC in human serum, three bacterial biosensors, UPLC-MS/MS. The ACS Nano MS failure was their setup. **The real gap is narrower: no TPA sensor in any MAMMALIAN cell, and the lumen→cytosol→medium route has never been measured in one (§3 item 6).** | `week3_prior_art_check.md`, §3 items 4d / 6 |
 
 ### ⚠️ VOID — never cite these (docking artefacts)
 
@@ -513,7 +516,8 @@ amorphous.
 several ways: HPLC + TPA standard (4c); CAR/LuxAB bioluminescence cascade
 (*iScience* 2022, PMC9117539, >17× at 1 mM, tested on PES-H1/LCC/LCC-ICCG); TphR
 transcription-factor biosensor (*ACS Synth. Biol.* 2025, **1 µM LOD**); plus
-TPAsense (TphC–cpGFP, Kd 99 nM). **The ACS Nano MS failure was their setup, not
+TPAsense (TphC–cpGFP, **Kd 203 nM** for TPAsense3.2; the often-quoted 99 nM is
+TPAsense2 — corrected 2026-11-05). **The ACS Nano MS failure was their setup, not
 a field-wide gap.** This is what retired the v2 pitch.
 
 **4e. ✅ WHAT IS STILL OPEN — the intersection, and the current scope.**
@@ -703,7 +707,8 @@ measured in a mammalian cell.**
 
 **7. 🔬 CONCENTRATION BUDGET, PRECIPITATION AND INSTRUMENT COVERAGE
 (2026-11-05).** `results/tpa_quantification_analysis.md`;
-`python -m scripts.tpa_quantification` (`--budget`/`--precip`/`--methods`).
+`python -m scripts.tpa_quantification`
+(`--budget`/`--precip`/`--methods`/`--design`).
 Closes the "unknown local concentration" flag in next-steps item 5.
 
 **THE DRIVING FACT: solid PET is a 7.2 M depot of TPA equivalents**
@@ -922,9 +927,17 @@ exactly what collapses that uncertainty** — which is why it runs first.
    any motif the two-synonym optimiser could not remove instead of printing a
    bare FAIL. Splice sites, CpG and mRNA structure remain the vendor's job.
 
-   **🆕 EXPRESSION CONTEXT — STILL UNRESOLVED, and it blocks ordering.**
+   **🆕 EXPRESSION CONTEXT — HOST DECIDED, VECTOR STILL OPEN.**
    `python -m scripts.sensor_design --expression` (needs no FASTA).
-   The design is a bare Kozak + CDS + stop: no promoter, no polyA, no vector.
+   *(Corrected 2026-11-05: this heading read "STILL UNRESOLVED", which
+   contradicted §5 item 1 once the host was chosen. Host and delivery route are
+   settled; promoter, selection and 3′ end are not.)*
+
+   ✅ **HOST: THP-1 (human), transduced while DIVIDING, then PMA-differentiated.**
+   Human codon optimisation is therefore correct as emitted, and the pre-PMA
+   route sidesteps SAMHD1 so **no Vpx-VLP is needed** (it would be, for primary
+   human MDM). The design is still a bare Kozak + CDS + stop: no promoter, no
+   polyA, no vector.
    - **DELIVERY is the solid finding.** Non-dividing myeloid cells restrict
      lentiviral RT via **SAMHD1**; Vpx in VLPs degrades it and relieves the
      block, reported for primary human macrophages *and* RAW264.7. So a plain
@@ -938,17 +951,35 @@ exactly what collapses that uncertainty** — which is why it runs first.
      (~1.8×), and the silencing evidence is mostly non-myeloid (HT-29 60% vs
      >97%; MCF10A EF1α >80% for 15 days). EF1α is the lower-**risk** default
      on silencing grounds, not the proven stronger choice. Test both.
-   - Still to decide: promoter, delivery, selection marker, 3′ WPRE+polyA,
-     gene-fragment vs vector. Size is not a constraint (2307 nt ≪ 8–9 kb).
+   - Still to decide: **promoter** (test EF1α vs CMV), **selection marker** (or
+     sort on mScarlet3), **3′ WPRE+polyA**, and **gene-fragment vs vector**.
+     Delivery is NOT on this list any more — the pre-PMA route settles it.
+     Size is not a constraint (2307 nt ≪ 8–9 kb).
 
    Still untested predictions: expression level, folding at 37 °C in mammalian
    cytosol, and pKa. Codon optimisation is first-pass (most-frequent codon + GC
-   steering + site removal); it does NOT model mRNA structure, CpG or cryptic
-   splice sites — **run a vendor optimiser before ordering.**
-3. **Sense in cytosol or medium, not the lumen** — §3 item 2 settles this; the
-   pH artefact is 6–111× the analyte signal and cannot be calibrated away.
+   steering + site/motif removal). `--audit` now **reports** GC windows, CpG
+   obs/exp, splice-donor cores, polyA hexamers, repeats and homopolymers — but
+   reporting is not fixing, only two synonyms per residue are available, and
+   nothing here models **mRNA secondary structure, codon-pair bias or 5′ UTR
+   folding**. **Run a vendor optimiser before ordering.**
+3. **Sense in cytosol or medium, not the lumen** — §3 item 2 settles this.
+   ⚠️ *Corrected 2026-11-05: this line justified the decision with the
+   "~~pH artefact is 6–111× the analyte signal~~" framing, which item 2 itself
+   marks STALE — it comes from the hardcoded ΔF/F₀ = −0.45 (TPAsense2) and
+   compares quantities in different units.* **The supportable justification is
+   the pKa scan** (`sensor_pka_test.py`): a pH shift of only **0.62–0.78 units
+   forges the entire saturating response in the lumen at every pKa 6.0–8.0**,
+   whereas in cytosol pH cannot reach the signal at all for pKa ≤ 7.5. The
+   decision is **pKa-independent**, which is why the unmeasured pKa is not a
+   blocker. 🆕 **Item 7b adds a second, independent reason:** TPA cannot
+   precipitate in the cytosol (ceiling ~200 M) but is expected to in the lumen.
 4. **Macrophages, not HeLa** — the physiologically relevant cell, and
    already the host for uptake studies of these exact particles (§3 item 4a).
+   ✅ **Narrowed 2026-11-05: THP-1 (human), transduced while DIVIDING then
+   PMA-differentiated.** RAW264.7 carries the Johnson *et al.* particle
+   precedent but is mouse, so it would need a re-optimised CDS; primary human
+   MDM would need Vpx-VLP. See next-steps item 2 and `--expression`.
 5. **Measure product toxicity** — TPA + ethylene glycol released intracellularly
    at unknown local concentration; the ACS Nano authors flag this as unaddressed.
    **🆕 The concentration is no longer unknown — see §3 item 7.** Lumenal TPA is
@@ -1146,9 +1177,15 @@ The open work is largely experimental, but the scope change created one
        `--control`, `--verify`, `--audit`
        (see `data/README_tpasense_sequences.md`).
 2. Run the **crystallinity ladder** in cells — experimental; needs a bench.
-3. Move to **macrophages** from HeLa.
-4. **Measure product toxicity** — intracellular TPA + ethylene glycol at unknown
-   local concentration.
+   Three arms, Arm C first — §3 item 7d.
+3. ~~Move to **macrophages** from HeLa.~~ ✅ **DECIDED 2026-11-05: THP-1
+   (human), transduced while dividing, then PMA-differentiated.** See item 1
+   above and `--expression`.
+4. ~~**Measure product toxicity** — intracellular TPA + ethylene glycol at
+   unknown local concentration.~~ ✅ **The concentration is now computed —
+   §3 item 7.** The open part is narrower and specific: does the expected
+   lumenal precipitate act as a crystalline NLRP3 insult, and what does
+   ethylene glycol do? Co-assays named in next-steps item 5.
 
 ⚠️ Do NOT re-open binder design, CAR engineering or selectivity work to serve
 any of this. All three remain ruled out by experiment (§3).
@@ -1221,11 +1258,12 @@ tphc-project/
 │   ├── make_figures.py          Figures 1-5; --plain = manuscript set ★
 │   ├── sensor_design.py         TPAsense annotation + mammalian construct;
 │   │                            --control (binding-dead twin), --expression,
-│   │                            --selftest (mapping, no FASTA needed) ★
+│   │                            --audit (vendor preflight),
+│   │                            --selftest (mapping + optimiser, no FASTA) ★
 │   ├── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
 │   ├── tpa_transport.py         does lumenal TPA reach a cytosolic sensor? ★
 │   └── tpa_quantification.py    concentration budget, precipitation,
-│                                instrument coverage ★
+│                                instrument coverage, --design = the fix ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──
 │   ├── week3_docking_vs_experiment.md    ★ 6/6 false positives; the core finding
