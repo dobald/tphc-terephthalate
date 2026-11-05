@@ -642,6 +642,60 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
     removed; the function now reports range AND rank and draws no binary
     verdict. **Do not reintroduce a threshold here.**
 
+**6. ✅ TPA ESCAPES THE LUMEN — the assumption under the whole readout, checked
+2026-11-05.** `results/tpa_transport_analysis.md`;
+`python -m scripts.tpa_transport` (`--table` for speciation).
+
+The sensor is cytosolic (item 2) but hydrolysis is lumenal, and **nothing in this
+project had ever asked whether the product crosses the lysosomal membrane.** If
+it does not, a cytosolic sensor reads zero *while degradation is happening* —
+a false negative indistinguishable from "the enzyme failed at this
+crystallinity", which is the one thing the ladder exists to measure.
+
+Equilibrium partition, 48 constant combinations per species (pKa1 3.51–3.54;
+**pKa2 contested 4.34–4.82**; lumen pH 4.5–5.5; cytosol 7.0–7.4; ψ 18.6/30/56 mV
+lumen-positive):
+
+| Permeant species | z | ratio cytosol/lumen | Direction |
+|---|---|---|---|
+| H₂A | 0 | 831 – 3.58×10⁵ | **cytosol, always** |
+| HA⁻ | −1 | 3.23 – 225 | **cytosol, always** |
+| A²⁻ | −2 | 0.0046 – 0.233 | lumen, always |
+
+- **A weak acid is the MIRROR IMAGE of a lysosomotropic weak base.** The acidic
+  lumen pushes it *out* into the neutral cytosol, where it deprotonates and is
+  trapped. Do not reason about TPA using weak-base intuition.
+- **The neutral route is immune to membrane potential** (z = 0), so the
+  20–114 mV literature spread cannot touch the conclusion.
+- ψ is **lumen-POSITIVE** (18.6 mV in RAW264.7 macrophages, live-cell FRET,
+  Koivusalo 2011 *Traffic* 12:972 — the directly relevant line, §3 item 4a), so
+  it *retains* anions and opposes the pH term. It still cannot invert it.
+- The adverse case needs a **dianion-selective lysosomal carrier**, and no
+  lysosomal dicarboxylate transporter of any kind is characterised (cystinosin,
+  PQLC2, sialin are all substrate-strict and none fits).
+- **In vivo support:** TPA is well absorbed orally in rats (20–101%, most ≥50%),
+  rapidly distributed, cleared renally largely unchanged, t½ 60–100 min, IV
+  bolus recovered ~quantitatively in urine. Whole-animal, not lysosomal — but
+  it rules out the strongest form of the objection.
+
+⚠️ **NOT settled: the RATE, and no literature can settle it.** There is no
+measured permeability coefficient for TPA in any system — no Caco-2, no PAMPA,
+nothing. logP is a *predicted* 2.0 against a measured solubility that ALOGPS
+misses by 100×. **Do not compute a flux from those numbers.**
+
+⚠️ **Also unknown, state as unknown:** whether TPA is an OAT1/OAT3/NaDC3
+substrate (never tested); whether any lysosomal transporter carries it.
+
+**CONSEQUENCE FOR THE CONSTRUCT: none. The cytosolic sensor survives.**
+**CONSEQUENCE FOR THE EXPERIMENT: the ladder needs a medium-HPLC arm.** Because
+the rate is unknown, a cytosolic null is ambiguous between "no hydrolysis" and
+"no escape". HPLC of the medium against a TPA standard does not depend on
+escape and separates them. **The sensor alone cannot.**
+
+🆕 **This also sharpens the §4e gap claim:** it is not merely "no mammalian TPA
+sensor exists" — **the entire lumen → cytosol → medium route has never been
+measured in a mammalian cell.**
+
 ### ✅ What survives and is worth keeping
 
 - **The docking failure case** — 61 compounds of experimental ground truth
@@ -665,6 +719,9 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
    Substrate series (~7% nanoprecipitated → 30–40% cryomilled bottle/fiber),
    **DSC on every batch** — the step both source papers skipped — into the
    published capsule system, in macrophages, read out as TPA.
+   **🆕 It needs TWO readouts, not one (§3 item 6):** the cytosolic sensor AND
+   HPLC of the medium. The sensor alone cannot distinguish "no hydrolysis" from
+   "no escape", because the lumen→cytosol RATE is unknown and unmeasured.
 2. **A mammalian-expressed TPA sensor is the enabling instrument and does not
    exist.** This is the one thing genuinely worth building. TPAsense's topology
    is published and TphC is fully characterised, so it is bounded work.
@@ -694,6 +751,53 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
    That difference is very likely harmless, but it would have been an
    uncontrolled variable inseparable from "mammalian context" if the construct
    underperformed. One codon removes it. **Do not re-drop the Ser.**
+
+   **🆕 BINDING-DEAD CONTROL ADDED 2026-11-05.**
+   `python -m scripts.sensor_design --control`; output
+   `results/mammalian_tpa_sensor_control.fasta` (**gitignored — same
+   third-party sequence as the sensor**). T163A + T250A in crystal numbering,
+   the carboxylate-contact threonines (paper T155/T242 at the +8 offset). Both
+   sit in TphC(N) since the insertion is at paper V283 = crystal 291.
+   - **Without it a ΔF/F₀ in cells is uninterpretable** — expression level,
+     autofluorescence and above all pH move the same signal. Both respond →
+     artefact; only the sensor responds → terephthalate.
+   - Positions are located by **alignment, never index arithmetic** (PROSS
+     mutations + the cpGFP split mean no constant offset exists), and the
+     residue identity is asserted, so a wrong number fails loudly.
+   - **`--selftest` validates the mapping on a SYNTHETIC construct** and needs
+     neither the withheld FASTA nor 7NDS. Run it after touching the mapping.
+   - ⚠️ **The substitutions are NOT validated** — no docking or FoldX evidence
+     that they abolish binding, only published contact geometry. If the control
+     still responds to TPA, it is not a control.
+   - T→V is the isosteric alternative (same volume, no hydroxyl); change
+     `CONTROL_SUBSTITUTION`.
+
+   **🆕 polyA MOTIF SCREEN ADDED 2026-11-05.** `AVOID` covered 6 restriction
+   sites but not **AATAAA/ATTAAA** — cryptic polyadenylation hexamers that
+   truncate mammalian transcripts, a classic cause of a construct expressing a
+   short non-functional product. The bacterial source had no reason to screen
+   them. Now in `AVOID_MOTIFS`, merged into `AVOID_ALL`, and `verify()` names
+   any motif the two-synonym optimiser could not remove instead of printing a
+   bare FAIL. Splice sites, CpG and mRNA structure remain the vendor's job.
+
+   **🆕 EXPRESSION CONTEXT — STILL UNRESOLVED, and it blocks ordering.**
+   `python -m scripts.sensor_design --expression` (needs no FASTA).
+   The design is a bare Kozak + CDS + stop: no promoter, no polyA, no vector.
+   - **DELIVERY is the solid finding.** Non-dividing myeloid cells restrict
+     lentiviral RT via **SAMHD1**; Vpx in VLPs degrades it and relieves the
+     block, reported for primary human macrophages *and* RAW264.7. So a plain
+     lentiviral prep into differentiated macrophages is a **predictable**
+     failure. Vpx relief is incomplete (SAMHD1 knockdown is better), fails in
+     undifferentiated monocytes, and needs active dNTP biosynthesis.
+     **Cheapest route for THP-1: transduce while still dividing, then PMA.**
+   - ❌ **DO NOT REPEAT "macrophages silence CMV" — it is NOT supported.**
+     That was an unchecked assumption. No head-to-head CMV vs EF1α exists in
+     THP-1 macrophages; CMV gave *higher* activity in macrophage-like lines
+     (~1.8×), and the silencing evidence is mostly non-myeloid (HT-29 60% vs
+     >97%; MCF10A EF1α >80% for 15 days). EF1α is the lower-**risk** default
+     on silencing grounds, not the proven stronger choice. Test both.
+   - Still to decide: promoter, delivery, selection marker, 3′ WPRE+polyA,
+     gene-fragment vs vector. Size is not a constraint (2307 nt ≪ 8–9 kb).
 
    Still untested predictions: expression level, folding at 37 °C in mammalian
    cytosol, and pKa. Codon optimisation is first-pass (most-frequent codon + GC
@@ -867,6 +971,14 @@ The open work is largely experimental, but the scope change created one
    selection against the published TphC-iV283–sf-cpGFP fusion, linker design,
    and a pH-response prediction. This is real, bounded, in-scope computational
    work on a construct that does not yet exist (§3 item 4e).
+   **DONE, plus the binding-dead control and the polyA screen (2026-11-05).**
+   Remaining before anything is ordered, in order:
+   (a) **choose the expression context** — promoter, delivery, selection, 3′ end
+       (`--expression`); this is the real blocker;
+   (b) **run a vendor codon optimiser** on BOTH final CDSs — ours is first-pass
+       and models no mRNA structure, CpG or splice sites;
+   (c) regenerate the withheld FASTA and re-run `--annotate`, `--design`,
+       `--control`, `--verify` (see `data/README_tpasense_sequences.md`).
 2. Run the **crystallinity ladder** in cells — experimental; needs a bench.
 3. Move to **macrophages** from HeLa.
 4. **Measure product toxicity** — intracellular TPA + ethylene glycol at unknown
@@ -941,8 +1053,11 @@ tphc-project/
 │   ├── power_audit.py           p-values, CIs, jackknife, permutation baseline ★
 │   ├── conformer_control.py     open/apo 7NDR control vs closed 7NDS ★
 │   ├── make_figures.py          Figures 1-5; --plain = manuscript set ★
-│   ├── sensor_design.py         TPAsense annotation + mammalian construct ★
-│   └── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   ├── sensor_design.py         TPAsense annotation + mammalian construct;
+│   │                            --control (binding-dead twin), --expression,
+│   │                            --selftest (mapping, no FASTA needed) ★
+│   ├── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   └── tpa_transport.py         does lumenal TPA reach a cytosolic sensor? ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──
 │   ├── week3_docking_vs_experiment.md    ★ 6/6 false positives; the core finding
@@ -954,6 +1069,7 @@ tphc-project/
 │   ├── week3_scoring_crosscheck.md       ★ vinardo + power audit + prior art
 │   ├── tpasense_construct_facts.md      ★ TPAsense from source; 3 corrections
 │   ├── preprint_docking_case_study.md    ★ THE PREPRINT DRAFT — all edits here
+│   ├── tpa_transport_analysis.md         ★ TPA escapes the lumen; rate unknown
 │   ├── week3_conformer_control.csv       ★ open/apo control, 3 chains
 │   ├── week3_conformer_control_itc.csv   ★ same control, ITC panel
 │   │  ── superseded, kept for provenance ──

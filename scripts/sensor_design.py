@@ -34,7 +34,9 @@ the public source. --annotate validates that your extraction is correct.
 Usage:
     python -m scripts.sensor_design --annotate     # domain map + validation
     python -m scripts.sensor_design --design       # mammalian construct
-    python -m scripts.sensor_design --verify       # check the emitted design
+    python -m scripts.sensor_design --control      # binding-dead twin
+    python -m scripts.sensor_design --verify       # check design + control
+    python -m scripts.sensor_design --expression   # delivery decisions (no FASTA needed)
 """
 
 import argparse
@@ -198,6 +200,55 @@ KOZAK = "GCCACC"
 AVOID = {"EcoRI": "GAATTC", "BamHI": "GGATCC", "NotI": "GCGGCCGC",
          "XhoI": "CTCGAG", "HindIII": "AAGCTT", "NheI": "GCTAGC"}
 
+# NOT restriction sites -- cryptic processing signals that truncate mammalian
+# transcripts. AATAAA is the canonical polyadenylation hexamer and ATTAAA the
+# commonest variant; either one inside a 2.3 kb CDS can terminate the mRNA
+# early, which is a classic and easily-avoided cause of a construct that
+# expresses a short, non-functional product. The bacterial source construct had
+# no reason to screen for these.
+#
+# NOT screened here, and left to the vendor: cryptic splice donors/acceptors,
+# CpG content, mRNA secondary structure. Only two synonyms per residue are
+# available below, so adding more motifs costs the optimiser freedom it does
+# not have. See the caveats in design().
+AVOID_MOTIFS = {"polyA signal": "AATAAA", "polyA variant": "ATTAAA"}
+
+# Everything back_translate() must remove and verify() must confirm is absent.
+AVOID_ALL = dict(AVOID, **AVOID_MOTIFS)
+
+# ---------------------------------------------------------------------------
+# BINDING-DEAD CONTROL
+# ---------------------------------------------------------------------------
+# A genetically encoded sensor needs a ligand-blind twin. Without one, a
+# dF/F0 in cells is uninterpretable: expression level, autofluorescence, and
+# above all pH all move the same signal. The control is what separates them --
+#
+#   both constructs respond   -> artefact (pH, focus, expression drift)
+#   only the sensor responds  -> terephthalate
+#
+# This matters more here than usual, because the pH confound is already known
+# to be large (CLAUDE.md S3 item 2) and the cytosolic choice bounds it rather
+# than eliminating it.
+#
+# TARGET RESIDUES, crystal numbering. T163 and T250 are the carboxylate-contact
+# threonines -- the paper's T155/T242 at the published +8 offset (CLAUDE.md S2,
+# Day 8 facts). Both lie below the insertion point (paper V283 = crystal 291),
+# so both sit in the TphC(N) fragment. T250 occupies the SECOND-carboxylate
+# subsite that this project identified as the discriminating element, and
+# CLAUDE.md records that deleting it is "the single worst mutation for the
+# actual objective" -- which is exactly what a control wants.
+#
+# WHY ALANINE. T->A removes the hydroxyl that coordinates the carboxylate.
+# T->V is the isosteric alternative (same side-chain volume, no hydroxyl) and
+# is arguably the cleaner "H-bond deleted, packing preserved" control; T->A is
+# the field convention and more thoroughly ablative. Both are one edit away --
+# change CONTROL_SUBSTITUTION. Neither is validated: no docking or FoldX
+# evidence is offered that these abolish binding, only the published contact
+# geometry and the paper's own mutagenesis logic.
+CONTROL_RESIDUES = (163, 250)
+CONTROL_SUBSTITUTION = "A"
+CONTROL_EXPECTED_WT = "T"
+
 
 def _gc(s):
     return (s.count("G") + s.count("C")) / len(s) if s else 0.0
@@ -239,8 +290,8 @@ def back_translate(protein, target_gc=0.55):
 
     dna = "".join(out)
 
-    # (3) remove unwanted restriction sites by swapping one overlapping codon
-    for name, site in AVOID.items():
+    # (3) remove unwanted sites/motifs by swapping one overlapping codon
+    for name, site in AVOID_ALL.items():
         guard = 0
         while site in dna and guard < 20:
             guard += 1
@@ -312,9 +363,9 @@ def design():
     dna = KOZAK + back_translate(protein) + "TGA"
     gc = 100.0 * (dna.count("G") + dna.count("C")) / len(dna)
     print("\n  DNA %d nt, GC %.1f%%" % (len(dna), gc))
-    hits = {k: v for k, v in AVOID.items() if v in dna}
-    print("  unwanted restriction sites: %s"
-          % (hits if hits else "none of " + ", ".join(AVOID)))
+    hits = {k: v for k, v in AVOID_ALL.items() if v in dna}
+    print("  unwanted sites/motifs: %s"
+          % (hits if hits else "none of " + ", ".join(AVOID_ALL)))
 
     out_p = os.path.join(PROJECT_ROOT, "results", "mammalian_tpa_sensor.fasta")
     with open(out_p, "w") as fh:
@@ -339,6 +390,271 @@ def design():
     print("   * Untested predictions: expression level, folding at 37 C in")
     print("     mammalian cytosol, and pKa. The pKa is unpublished and is the one")
     print("     measurement that would most reduce uncertainty here.")
+    return 0
+
+
+def locate_crystal_residues(seq, ref, crystal_nums):
+    """
+    Map crystal residue numbers onto indices in the TPAsense construct.
+
+    Derived by ALIGNMENT, never by index arithmetic. Two reasons, both real:
+    TPAsense's TphC carries PROSS stabilising mutations, and the construct is
+    split by the cpGFP insertion -- so no constant offset exists. 7NDS models
+    crystal 28..321, so reference index i corresponds to crystal 28 + i; this
+    is the same mapping annotate() uses to report PROSS differences.
+
+    Asserts the residue identity at each hit, so a wrong number fails loudly
+    rather than silently mutating the wrong position.
+    """
+    blocks_c, blocks_r = align_tphc(seq, ref)
+    found = {}
+    for n in crystal_nums:
+        ri = n - 28
+        for (a, b), (c, d) in zip(blocks_c, blocks_r):
+            if c <= ri < d:
+                ci = a + (ri - c)
+                got = seq[ci]
+                if got != CONTROL_EXPECTED_WT:
+                    raise AssertionError(
+                        "crystal %d maps to construct index %d, which is %s, "
+                        "not the expected %s -- alignment or numbering is wrong"
+                        % (n, ci, got, CONTROL_EXPECTED_WT))
+                found[n] = ci
+                break
+        else:
+            raise AssertionError(
+                "crystal residue %d is not inside any aligned TphC block -- it "
+                "may fall in the cpGFP insertion or outside the modelled range"
+                % n)
+    return found
+
+
+def selftest():
+    """
+    Test the crystal -> construct mapping on a SYNTHETIC construct.
+
+    WHY THIS EXISTS. Every numbering bug in this project has been silent:
+    Open Babel renumbering PDBQT residues 1..N, the ESMFold/crystal index
+    mismatch, the +8 Gautom offset. locate_crystal_residues() is the same
+    class of risk -- a wrong index mutates the wrong residue and still emits a
+    plausible FASTA.
+
+    WHY SYNTHETIC. data/tpasense_variants.fasta is third-party and withheld
+    (data/README_tpasense_sequences.md), so a test against the real construct
+    cannot ship. This builds a fake reference and a fake construct with the
+    same TOPOLOGY -- tag, fusion partner, split TphC, linkers, insertion,
+    PROSS-like mismatches -- and checks the mapping lands on the residues it
+    is supposed to. It needs no downloads and no preprint.
+    """
+    import random
+
+    print("\n" + "=" * 74)
+    print("SELF-TEST: crystal -> construct residue mapping")
+    print("=" * 74)
+
+    rng = random.Random(37)
+    pool = "ACDEFGHIKLMNPQRSVWY"          # no T, so planted T's are unique
+    ref = "".join(rng.choice(pool) for _ in range(294))   # crystal 28..321
+
+    # Plant the two target residues. crystal N -> ref index N-28.
+    targets = {163: 163 - 28, 250: 250 - 28}
+    ref = list(ref)
+    for ri in targets.values():
+        ref[ri] = CONTROL_EXPECTED_WT
+    ref = "".join(ref)
+
+    split_ref_idx = PAPER_INSERTION_SITE + 8 - 28         # crystal 291
+    tphc_n, tphc_c = ref[:split_ref_idx + 1], ref[split_ref_idx + 1:]
+
+    # PROSS-like substitutions, away from the targets, to force the aligner to
+    # tolerate mismatches as it must on the real construct.
+    tn = list(tphc_n)
+    for ri in (40, 90, 200):
+        tn[ri] = "W" if tn[ri] != "W" else "Y"
+    tphc_n = "".join(tn)
+
+    partner = "".join(rng.choice(pool) for _ in range(25))   # mScarlet3 stand-in
+    cpgfp = "".join(rng.choice(pool) for _ in range(240))    # sf-cpGFP stand-in
+    construct = HIS_TEV + partner + tphc_n + "RI" + cpgfp + "EN" + tphc_c
+
+    checks = []
+
+    hits = locate_crystal_residues(construct, ref, (163, 250))
+    for n, ri in targets.items():
+        want = len(HIS_TEV) + len(partner) + ri
+        checks.append(("crystal %d maps to construct index %d" % (n, want),
+                       hits.get(n) == want))
+        checks.append(("construct[%d] is %s" % (hits.get(n, -1),
+                                                CONTROL_EXPECTED_WT),
+                       construct[hits[n]] == CONTROL_EXPECTED_WT))
+
+    # A number pointing at a non-Thr must raise, not silently proceed.
+    wrong = next(n + 28 for n, c in enumerate(ref)
+                 if c != CONTROL_EXPECTED_WT and n < split_ref_idx)
+    try:
+        locate_crystal_residues(construct, ref, (wrong,))
+        checks.append(("wrong residue number raises", False))
+    except AssertionError:
+        checks.append(("wrong residue number raises (crystal %d)" % wrong, True))
+
+    # A number outside the modelled range must raise too.
+    try:
+        locate_crystal_residues(construct, ref, (9999,))
+        checks.append(("out-of-range number raises", False))
+    except AssertionError:
+        checks.append(("out-of-range number raises", True))
+
+    for label, ok in checks:
+        print("  %-58s %s" % (label, "PASS" if ok else "FAIL"))
+    allok = all(ok for _, ok in checks)
+    print("\n  %s" % ("Mapping is correct on the synthetic topology."
+                      if allok else "FAILED -- do not emit a control."))
+    print("\n  NOTE: this validates the MAPPING, not the biology. It cannot")
+    print("  confirm that crystal 163/250 are the right residues to mutate --")
+    print("  that rests on the published contact geometry (CLAUDE.md S2).")
+    return 0 if allok else 1
+
+
+def control():
+    """
+    Emit the binding-dead twin of the mammalian construct.
+
+    Identical to mTPAsense3.2 in every other respect -- same tag removal, same
+    TEV P1' Ser, same mScarlet3, same Kozak, same codon optimiser -- so the
+    only variable between sensor and control is terephthalate binding.
+    """
+    seqs = read_fasta(FASTA)
+    ref = crystal_sequence()
+    r = annotate("TPAsense3.2", seqs["TPAsense3.2"], ref)
+    if not r["ok"]:
+        print("\nAnnotation did not validate -- refusing to emit a control.")
+        return 1
+
+    seq = seqs["TPAsense3.2"]
+    payload = (r["n_partner"] + r["tphc_n"] + r["l1"] + r["cpgfp"]
+               + r["l2"] + r["tphc_c"])
+    assert seq.endswith(payload), "payload reconstruction failed"
+    payload_start = len(seq) - len(payload)
+
+    print("\n" + "=" * 74)
+    print("BINDING-DEAD CONTROL  (base: mTPAsense3.2)")
+    print("=" * 74)
+
+    hits = locate_crystal_residues(seq, ref, CONTROL_RESIDUES)
+    chars = list(payload)
+    muts = []
+    for n in sorted(hits):
+        ci = hits[n]
+        pi = ci - payload_start
+        assert 0 <= pi < len(chars), "crystal %d falls outside the payload" % n
+        assert chars[pi] == CONTROL_EXPECTED_WT
+        chars[pi] = CONTROL_SUBSTITUTION
+        muts.append("%s%d%s" % (CONTROL_EXPECTED_WT, n, CONTROL_SUBSTITUTION))
+    mutated = "".join(chars)
+
+    protein = "M" + TEV_SCAR + mutated
+    print("\n  MUTATIONS (crystal numbering): %s" % ", ".join(muts))
+    for n in sorted(hits):
+        print("    crystal %d -> construct index %d -> payload index %d"
+              % (n, hits[n], hits[n] - payload_start))
+    print("\n  Both residues are carboxylate contacts; T250 sits in the")
+    print("  second-carboxylate subsite this project identified as the")
+    print("  discriminating element (CLAUDE.md S2, Day 8).")
+    print("\n  Everything else is IDENTICAL to the sensor: tag removal, TEV P1'")
+    print("  Ser, mScarlet3, Kozak, stop, codon optimiser settings.")
+    print("  length %d aa (sensor %d aa -- equal, as point mutants must be)"
+          % (len(protein), len("M" + TEV_SCAR + payload)))
+
+    dna = KOZAK + back_translate(protein) + "TGA"
+    gc = 100.0 * (dna.count("G") + dna.count("C")) / len(dna)
+    print("\n  DNA %d nt, GC %.1f%%" % (len(dna), gc))
+    hits2 = {k: v for k, v in AVOID_ALL.items() if v in dna}
+    print("  unwanted sites/motifs: %s"
+          % (hits2 if hits2 else "none of " + ", ".join(AVOID_ALL)))
+
+    out_p = os.path.join(PROJECT_ROOT, "results",
+                         "mammalian_tpa_sensor_control.fasta")
+    with open(out_p, "w") as fh:
+        fh.write(">mTPAsense3.2_%s_control_protein len=%d\n"
+                 % ("_".join(muts), len(protein)))
+        for i in range(0, len(protein), 60):
+            fh.write(protein[i:i + 60] + "\n")
+        fh.write(">mTPAsense3.2_%s_control_cds len=%d kozak+cds+stop GC=%.1f%%\n"
+                 % ("_".join(muts), len(dna), gc))
+        for i in range(0, len(dna), 60):
+            fh.write(dna[i:i + 60] + "\n")
+    print("\n  wrote %s" % os.path.relpath(out_p, PROJECT_ROOT))
+
+    print("\n  HOW TO READ THE PAIR:")
+    print("    both respond  -> artefact (pH, expression drift, focus)")
+    print("    only sensor   -> terephthalate")
+    print("    neither       -> no TPA reached the cytosol; see")
+    print("                     results/tpa_transport_analysis.md -- the")
+    print("                     medium-HPLC arm distinguishes 'no hydrolysis'")
+    print("                     from 'no escape'.")
+    print("\n  ⚠ NOT VALIDATED: no docking or FoldX evidence is offered that")
+    print("    these substitutions abolish binding. The basis is the published")
+    print("    contact geometry only. If the control still responds to TPA, it")
+    print("    is not a control -- check it before trusting the pair.")
+    return 0
+
+
+def expression_context():
+    """
+    The construct is a bare Kozak + CDS + stop. It has no promoter, no polyA,
+    and no vector -- which is fine as a CDS spec and NOT fine as something to
+    order, because the delivery route has to be fixed first.
+    """
+    print("\n" + "=" * 74)
+    print("EXPRESSION CONTEXT  (unresolved until this is chosen)")
+    print("=" * 74)
+    print("""
+  WHY IT BLOCKS ORDERING. CLAUDE.md S3 item 4 commits to MACROPHAGES, not
+  HeLa. That choice is right -- macrophages are the physiologically relevant
+  cell and already the host for uptake of these exact particles -- but it
+  constrains delivery in ways a bare CDS does not capture.
+
+  DELIVERY -- the solid finding, and the one that will bite.
+    Non-dividing myeloid cells restrict lentiviral reverse transcription via
+    SAMHD1, which holds dNTP pools below the Km of RT. Vpx delivered in VLPs
+    degrades SAMHD1 and relieves the block; this is reported for both primary
+    human macrophages and RAW264.7 -- the line already used for these
+    particles. Consequences, in order of practical importance:
+      * A plain lentiviral prep into differentiated macrophages is a
+        PREDICTABLE failure, not bad luck.
+      * Vpx relief is INCOMPLETE -- SAMHD1 knockdown outperforms Vpx-VLP.
+      * Vpx does NOT work in undifferentiated monocytes, and needs active
+        dNTP biosynthesis.
+      * For THP-1 specifically there is a way around all of it: transduce
+        while the monocytes are still DIVIDING, then differentiate with PMA.
+        Cheapest route; prefer it unless primary cells are required.
+
+  PROMOTER -- genuinely unsettled; do NOT assume CMV is silenced.
+    An earlier working assumption in this project was that macrophages
+    silence CMV. That is NOT supported. No head-to-head CMV vs EF1a test in
+    THP-1 macrophages exists. What the literature actually shows:
+      * CMV gave HIGHER activity in macrophage-like lines (~1.8x in one
+        genetic-vaccine comparison).
+      * CMV silencing over time is well documented, but mostly in
+        NON-myeloid lines (HT-29: 60% vs >97% of cells GFP-positive for
+        EF1a; MCF10A: EF1a held >80% for 15 days).
+    For a ratiometric sensor read over days after differentiation, EF1a is
+    the lower-RISK default on silencing grounds. It is not the proven
+    stronger choice. Two vectors is a cheap experiment -- run it rather than
+    inheriting either assumption.
+
+  WHAT STILL HAS TO BE DECIDED BEFORE SYNTHESIS
+    promoter        EF1a (or EFS) vs CMV -- test, do not assume
+    delivery        lentivirus + Vpx-VLP, or transduce dividing THP-1 pre-PMA
+    selection       puromycin/blasticidin marker, or sort on mScarlet3
+    3' end          WPRE + polyA (the CDS carries only a stop codon)
+    format          gene fragment vs finished vector -- set by the above
+    transient alt.  mRNA transfection avoids integration and SAMHD1 entirely;
+                    expression is short-lived, which may suit a 2-day assay
+
+  SIZE IS NOT A CONSTRAINT. 2307 nt of CDS plus promoter, WPRE and polyA sits
+  well inside the ~8-9 kb usable lentiviral payload.
+""")
     return 0
 
 
@@ -374,9 +690,14 @@ def verify():
         ("CDS length is a whole number of codons", len(cds) % 3 == 0),
         ("GC between 45 and 62 per cent",
          0.45 <= (dna.count("G") + dna.count("C")) / len(dna) <= 0.62),
-        ("no unwanted restriction sites",
-         not any(v in dna for v in AVOID.values())),
+        ("no unwanted sites/motifs (incl. polyA hexamers)",
+         not any(v in dna for v in AVOID_ALL.values())),
     ]
+    # Name the offender rather than printing a bare FAIL -- a motif the
+    # two-synonym optimiser cannot remove needs to be diagnosable.
+    remaining = [k for k, v in AVOID_ALL.items() if v in dna]
+    if remaining:
+        print("\n  motifs still present: %s" % ", ".join(remaining))
     print("\n" + "=" * 74)
     print("VERIFICATION")
     print("=" * 74)
@@ -384,6 +705,62 @@ def verify():
         print("  %-58s %s" % (label, "PASS" if ok else "FAIL"))
     allok = all(ok for _, ok in checks)
     print("\n  %s" % ("All checks pass." if allok else "FAILED -- do not use this design."))
+
+    rc = 0 if allok else 1
+    ctl_p = os.path.join(PROJECT_ROOT, "results",
+                         "mammalian_tpa_sensor_control.fasta")
+    if os.path.isfile(ctl_p):
+        rc = verify_control(ctl_p, prot) or rc
+    else:
+        print("  (no control emitted yet -- python -m scripts.sensor_design"
+              " --control)")
+    return rc
+
+
+def verify_control(path, sensor_protein):
+    """
+    Check the binding-dead twin against the sensor it must otherwise match.
+
+    The point of the control is that ONE variable differs. These checks exist
+    to make sure that is literally true at the sequence level.
+    """
+    from Bio.Seq import Seq
+
+    f = read_fasta(path)
+    prot = next(v for k, v in f.items() if k.endswith("control_protein"))
+    dna = next(v for k, v in f.items() if k.endswith("control_cds"))
+    cds = dna[len(KOZAK):]
+    tr = str(Seq(cds).translate())
+
+    diffs = [(i, a, b) for i, (a, b) in enumerate(zip(sensor_protein, prot))
+             if a != b]
+    expected = len(CONTROL_RESIDUES)
+
+    checks = [
+        ("same length as the sensor", len(prot) == len(sensor_protein)),
+        ("translation reproduces the control protein", tr.rstrip("*") == prot),
+        ("single terminal stop", tr.endswith("*") and tr.count("*") == 1),
+        ("differs from the sensor at exactly %d positions" % expected,
+         len(diffs) == expected),
+        ("every difference is %s->%s"
+         % (CONTROL_EXPECTED_WT, CONTROL_SUBSTITUTION),
+         all(a == CONTROL_EXPECTED_WT and b == CONTROL_SUBSTITUTION
+             for _, a, b in diffs)),
+        ("TEV P1' Ser retained at position 2", prot[1] == TEV_SCAR),
+        ("no unwanted sites/motifs",
+         not any(v in dna for v in AVOID_ALL.values())),
+    ]
+    print("\n" + "=" * 74)
+    print("VERIFICATION -- BINDING-DEAD CONTROL")
+    print("=" * 74)
+    for label, ok in checks:
+        print("  %-58s %s" % (label, "PASS" if ok else "FAIL"))
+    if diffs:
+        print("\n  differences: %s"
+              % ", ".join("%s%d%s" % (a, i, b) for i, a, b in diffs))
+    allok = all(ok for _, ok in checks)
+    print("\n  %s" % ("Control pairs correctly with the sensor."
+                      if allok else "FAILED -- the pair is not a matched pair."))
     return 0 if allok else 1
 
 
@@ -391,8 +768,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--annotate", action="store_true")
     ap.add_argument("--design", action="store_true")
+    ap.add_argument("--control", action="store_true",
+                    help="emit the binding-dead twin of the design")
+    ap.add_argument("--expression", action="store_true",
+                    help="print the unresolved expression-context decisions")
+    ap.add_argument("--selftest", action="store_true",
+                    help="test the crystal->construct mapping synthetically")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args()
+
+    # These two read no sequence data, so they must work without the FASTA --
+    # which matters, because the FASTA is withheld from the repository.
+    if a.expression:
+        return expression_context()
+    if a.selftest:
+        return selftest()
 
     if not os.path.isfile(FASTA):
         print(f"Missing {FASTA}")
@@ -400,6 +790,8 @@ def main():
 
     if a.design:
         return design()
+    if a.control:
+        return control()
     if a.verify:
         return verify()
 

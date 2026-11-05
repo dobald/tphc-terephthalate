@@ -64,3 +64,6 @@ env/
 # Third-party sequence data -- see data/README_tpasense_sequences.md
 data/tpasense_variants.fasta
 results/mammalian_tpa_sensor.fasta
+
+# Binding-dead control -- same third-party sequence as the sensor
+results/mammalian_tpa_sensor_control.fasta
