@@ -151,31 +151,101 @@ for quantification**, and the expected concentrations sit 1–3 orders of
 magnitude above its dynamic range. For a *ladder*, where graded degrees of
 degradation must be compared, a saturated sensor is a binary indicator.
 
-### Four ways out, in order of cost
+---
 
-1. **Different doses per arm**, cross-calibrated on *fraction hydrolysed* rather
-   than absolute signal. Free, and probably sufficient — the ladder compares
-   crystallinities, so a per-arm dose is fine if each arm is internally
-   consistent.
-2. **Early kinetics, not endpoint.** Read the initial *rate* of sensor rise
-   before saturation. Standard practice for saturating biosensors, needs no new
-   construct, and a rate is what the ladder actually wants.
-3. **MS/MS instead of HPLC-UV** for the medium arm — LOD 23 nM vs 181 nM lowers
-   the required dose ~8× and shrinks the gap.
-4. **A deliberately weaker sensor.** A low-micromolar Kd would match the
-   expected concentrations far better than 203 nM.
-   ⚠️ *Scope tension:* §1 rules out binder redesign, but that ruling was about
-   *improving* affinity and selectivity for a therapeutic. Deliberately
-   *degrading* affinity for dynamic range is assay sensor engineering, which is
-   the current scope. Flagged, not decided — options 1–3 come first regardless.
+## The fix — `python -m scripts.tpa_quantification --design`
 
-### What cannot be predicted
+**The error was conceptual, not arithmetic.** "Sensor plus HPLC cross-check"
+treated the two arms as two measurements of *one* quantity that therefore had to
+agree on one plate. They are not. Separate the questions and the dose conflict
+dissolves — nothing needs cross-calibrating, because nothing is measured twice.
 
-All of the above assumes TPA **accumulates**. In reality cytosolic TPA is a
-**steady state** between lumenal escape and plasma-membrane efflux, and neither
-rate is measured (`tpa_transport_analysis.md`). The true cytosolic level could
-sit anywhere across three orders of magnitude. **The dose must be titrated
-empirically over a wide range; these numbers set the bracket, not the answer.**
+| | Question | Instrument |
+|---|---|---|
+| **A** | Did hydrolysis happen, and how much? | must be **escape-independent** → total TPA, wherever it ended up |
+| **B** | Does TPA reach the cytosol, how fast, how evenly between cells? | the **only** question a live per-cell sensor answers and bulk chromatography cannot |
+| **C** | What is the plasma-membrane partition? | spike-in calibration |
+
+### ▶ Arm C — medium spike-in. **Do this first.** No particles, no enzyme.
+
+Add known TPA to the medium of sensor-expressing cells, read the cytosolic
+sensor. Cheapest experiment in the programme, and it does three jobs:
+
+1. **Calibrates the sensor in situ**, so later readings convert to
+   concentrations instead of fold-changes.
+2. **Measures the plasma-membrane partition** — the unknown that makes
+   everything else ambiguous.
+3. **Tests the transport model against a falsifiable prediction**, which
+   `tpa_transport_analysis.md` otherwise lacks.
+
+The prediction, from the same speciation model and nothing else — medium pH 7.4
+→ cytosol pH 7.2, neutral-species equilibrium:
+
+$$\frac{[\text{TPA}]_{cyt}}{[\text{TPA}]_{med}} = \frac{\alpha(7.4)}{\alpha(7.2)} = \mathbf{0.398}$$
+
+| Medium spike | Predicted cytosolic | vs sensor range |
+|---|---|---|
+| 100 nM | 39.8 nM | in range |
+| 500 nM | 199 nM | in range |
+| 1 µM | 398 nM | in range |
+| 5 µM | 1.99 µM | in range |
+| 10 µM | 3.98 µM | saturating |
+
+**A 0.1–10 µM spike spans the sensor's entire usable range** — the experiment is
+matched to the instrument with no construct change.
+
+How to read it:
+
+- **ratio ≈ 0.40** → the transport model holds, the sensor is calibrated, and
+  lumenal production can be back-calculated.
+- **much lower** → active efflux, or the neutral species is less permeant than
+  assumed. The sensor will under-read, so Arm B needs a *higher* dose than
+  predicted — good news for the saturation problem.
+- **much higher** → an uptake transporter exists (OAT-family, never tested for
+  TPA); TPA is actively concentrated and saturation is worse.
+- **no response** → the sensor does not fold or report in this cell, learned
+  *before* spending particles.
+
+### Arm A — total TPA. The ladder's primary readout. High dose.
+
+LC-MS/MS on **lysate plus medium combined**, 100–300 particles/cell.
+Escape-independent, so it answers "does crystallinity block hydrolysis?" with no
+transport assumption. Needs no sensor at all; the headline claim rests on it.
+
+⚠️ **One protocol requirement falls out of the precipitation finding, and it is
+easy to get wrong: do not discard the pellet.** Lumenal TPA is expected to exceed
+the free-acid ceiling, so some product is **solid**. At neutral-to-alkaline lysis
+pH the dianion dominates and the solid is thermodynamically soluble (TPA
+dissolves in alkali), so the risk is not chemical — it is **mechanical**: crystals
+that have not finished dissolving spin down with the debris and leave with it.
+
+- Lyse at **pH ≥ 8**, allow dissolution time, and either extract the pellet
+  separately or assay the uncleared lysate.
+- **The bias is not uniform across the ladder.** It is largest where hydrolysis
+  is most complete — the *amorphous* end — so it would flatten the exact gradient
+  being measured.
+- Validate recovery with a TPA spike carried through the **whole** lysis, not
+  added to cleared supernatant.
+
+### Arm B — sensor kinetics. Low dose, a rate not an endpoint.
+
+0.01–0.3 particles/cell, with the binding-dead twin on the same plate
+(`sensor_design.py --control`). Read the **initial rate** of sensor rise before
+saturation — a rate is what a ladder wants anyway, and it sidesteps the ceiling.
+
+What this arm uniquely gives, and Arm A cannot: **per-cell heterogeneity.** At
+<1 particle per cell most cells have none, so the *distribution* is the
+measurement — which cells took up a particle, and did theirs degrade. Bulk
+chromatography averages exactly that away.
+
+### What this design does not need
+
+- No cross-calibration between arms.
+- No matched particle dose — the gap was an artefact of the old framing.
+- **No weaker sensor variant**, so no construct change and no collision with the
+  §1 ban on binder redesign. Arm C may still show Kd 203 nM is wrong for the
+  job — but it is the experiment that would tell you, and it costs one plate
+  instead of one synthesis order. **Defer that decision until Arm C has run.**
 
 ---
 

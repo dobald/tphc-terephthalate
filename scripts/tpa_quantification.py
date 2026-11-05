@@ -414,6 +414,126 @@ def methods():
     return 0
 
 
+def assay_design():
+    """
+    THE RESOLVED DESIGN. --methods identifies the dose problem; this is the fix.
+
+    THE ERROR WAS CONCEPTUAL, NOT ARITHMETIC. "Sensor plus HPLC cross-check"
+    treated the two arms as two measurements of ONE quantity that therefore had
+    to agree on one plate. They are not. They measure different compartments,
+    and the dose gap is a symptom of asking them the same question.
+
+      * Did hydrolysis happen at all, and how much?  -> a quantity that must be
+        measured INDEPENDENTLY OF ESCAPE, i.e. total TPA wherever it ended up.
+      * Does TPA reach the cytosol, how fast, and how evenly between cells?
+        -> the only question a live per-cell sensor can answer and bulk
+        chromatography cannot.
+
+    Separate those and the dose conflict dissolves. Nothing needs
+    cross-calibrating, because nothing is being measured twice.
+    """
+    pm_ratio = alpha_h2a(7.4) / alpha_h2a(PH_CYTOSOL)
+
+    print("\n" + "=" * 74)
+    print("RESOLVED ASSAY DESIGN")
+    print("=" * 74)
+    print("""
+  THREE ARMS, AND THEY ANSWER THREE DIFFERENT QUESTIONS. Run C first.
+
+  ---------------------------------------------------------------------
+  ARM C -- MEDIUM SPIKE-IN.  DO THIS FIRST. No particles, no enzyme.
+  ---------------------------------------------------------------------
+  Add known TPA to the medium of sensor-expressing cells and read the
+  cytosolic sensor. Cheapest experiment in the whole programme, and it does
+  three jobs at once:
+
+    1. CALIBRATES the sensor in situ, in the actual cell, so every later
+       reading converts to a concentration instead of a fold-change.
+    2. MEASURES the plasma-membrane partition directly -- the unknown rate
+       that makes everything else ambiguous.
+    3. TESTS the transport model in results/tpa_transport_analysis.md against
+       a FALSIFIABLE PREDICTION, which that analysis otherwise does not have.""")
+
+    print("  The prediction, from the same speciation model and nothing else:")
+    print("    medium pH 7.4 -> cytosol pH %.1f, neutral-species equilibrium"
+          % PH_CYTOSOL)
+    print("    => [TPA]_cytosol / [TPA]_medium = %.3f\n" % pm_ratio)
+    print("    %-16s  %22s  %s" % ("medium spike", "predicted cytosolic",
+                                   "vs sensor range"))
+    for spike in (0.1e-6, 0.5e-6, 1e-6, 5e-6, 10e-6):
+        c = spike * pm_ratio
+        where = ("in range" if SENSOR_KD_M / 10 <= c <= SENSOR_KD_M * 10
+                 else ("below" if c < SENSOR_KD_M / 10 else "saturating"))
+        print("    %-16s  %22s  %s" % (_fmt_M(spike), _fmt_M(c), where))
+
+    print("""
+    A 0.1-10 uM spike spans the sensor's ENTIRE usable range. The experiment
+    is matched to the instrument without any construct change.
+
+    HOW TO READ IT:
+      ratio ~= %.2f        the transport model holds; the sensor is calibrated
+                           and lumenal production can be back-calculated.
+      ratio much LOWER    active efflux, or the neutral species is less
+                           permeant than assumed -> the sensor will under-read
+                           and Arm B needs a higher particle dose than --methods
+                           predicts. Good news for the saturation problem.
+      ratio much HIGHER   an uptake transporter exists (OAT-family, never
+                           tested for TPA) -> TPA is actively concentrated and
+                           saturation is worse than predicted.
+      no response at all  the sensor does not fold or report in this cell --
+                           and you have learned that BEFORE spending particles.
+
+  ---------------------------------------------------------------------
+  ARM A -- TOTAL TPA. The ladder's PRIMARY readout. High dose.
+  ---------------------------------------------------------------------
+  LC-MS/MS on LYSATE PLUS MEDIUM COMBINED, 100-300 particles/cell.
+  This is escape-independent: it counts terephthalate wherever it ended up,
+  so it answers "does crystallinity block hydrolysis?" with NO transport
+  assumption. It needs no sensor at all, and it is the arm the headline
+  claim rests on.
+
+  ⚠ ONE PROTOCOL REQUIREMENT FALLS OUT OF THE PRECIPITATION FINDING, and it
+    is easy to get wrong: DO NOT DISCARD THE PELLET. Per --precip, lumenal
+    TPA is expected to exceed the free-acid solubility ceiling, so some of
+    the product is SOLID. At neutral or alkaline lysis pH the dianion
+    dominates and the solid is thermodynamically soluble (TPA dissolves in
+    alkali), so the risk is not chemical -- it is MECHANICAL. Crystals that
+    have not finished dissolving spin down with the debris and leave with it.
+      -> lyse at pH >= 8, allow time to dissolve, and either extract the
+         pellet separately or assay the uncleared lysate.
+      -> the bias this avoids is NOT uniform across the ladder: it is
+         largest where hydrolysis is most complete, i.e. at the AMORPHOUS
+         end, so it would flatten the exact gradient being measured.
+    Validate recovery with a known TPA spike carried through the whole
+    lysis, not added to the cleared supernatant.
+
+  ---------------------------------------------------------------------
+  ARM B -- SENSOR KINETICS. Low dose, and a rate not an endpoint.
+  ---------------------------------------------------------------------
+  0.01-0.3 particles/cell, with the binding-dead twin on the same plate
+  (scripts/sensor_design.py --control). Read the INITIAL RATE of sensor
+  rise, before saturation; a rate is what a ladder wants anyway, and it
+  sidesteps the ceiling entirely.
+  What this arm uniquely provides and Arm A cannot: per-cell heterogeneity.
+  At <1 particle per cell most cells have none, so the distribution is the
+  measurement -- which cells took up a particle, and did theirs degrade.
+  Bulk chromatography averages exactly that away.
+
+  ---------------------------------------------------------------------
+  WHAT THIS DESIGN DOES *NOT* NEED
+  ---------------------------------------------------------------------
+  * No cross-calibration between arms. They measure different things.
+  * No matched particle dose. The gap --methods found is not a problem once
+    the questions are separated; it was an artefact of the old framing.
+  * NO WEAKER SENSOR VARIANT, and therefore no construct change and no
+    collision with the S1 ban on binder redesign. Arm C may still show the
+    Kd is wrong for the job -- but it is the experiment that would tell you,
+    and it costs one plate instead of one synthesis order. Defer that
+    decision until Arm C has run.
+""" % pm_ratio)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -421,9 +541,11 @@ def main():
     ap.add_argument("--budget", action="store_true")
     ap.add_argument("--precip", action="store_true")
     ap.add_argument("--methods", action="store_true")
+    ap.add_argument("--design", action="store_true",
+                    help="the resolved three-arm assay design")
     a = ap.parse_args()
 
-    any_flag = a.budget or a.precip or a.methods
+    any_flag = a.budget or a.precip or a.methods or a.design
     rc = 0
     if a.budget or not any_flag:
         rc |= budget()
@@ -431,6 +553,8 @@ def main():
         rc |= precip()
     if a.methods or not any_flag:
         rc |= methods()
+    if a.design or not any_flag:
+        rc |= assay_design()
 
     if not any_flag:
         print("=" * 74)
