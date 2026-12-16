@@ -169,17 +169,10 @@ Research Square preprint — the authors asked that it not be cited.**
 > forming a catalytically competent complex on crystalline PET at ~25–30 kJ/mol —
 > roughly 24,000-fold fewer productive configurations, gated by Trp185.
 >
-> Concretely: a crystallinity ladder built by annealing — 115 °C, ice-water
-> quench, time setting the rung — with DSC on every batch, run against your
-> enzyme under the conditions you already use. The method is standardised
-> (PMC9418548), so the substrate work isn't novel method development. I'd keep
-> mechanically derived real-world material as a separate arm rather than the top
-> rung: cryomilling PET reportedly fails by surface melting
-> (10.1007/s10661-025-14582-6), which would alter the variable being controlled.
-> One thing worth designing around either way — physical ageing shifted Tg from
-> 74 to 61 °C with crystallinity unchanged and delayed enzymatic attack, so
-> thermal history needs matching across arms and the rigid amorphous fraction
-> tracking alongside X_c.
+> Concretely: a substrate series from nanoprecipitated through cryomilled bottle
+> and fibre, DSC on every batch, against your enzyme under the conditions you
+> already use. A standardised annealing method for the ladder exists
+> (PMC9418548), so the substrate work isn't novel method development.
 >
 > I have no wet-lab access. I can do the analytical design, the statistics and
 > the write-up, and everything is open at
@@ -222,18 +215,11 @@ either way.
 > have the same gap with TFA, and noted the concern themselves without measuring
 > it. It reads as a field default.
 >
-> Half of the control is pure measurement: DSC on each particle batch, which
-> places the existing result on the crystallinity axis without changing the assay
-> at all. The higher-crystallinity arm is the harder half, and I don't want to
-> overstate how easy it is. Annealing gives a standardised ladder (115 °C,
-> ice-water quench, DSC against 140 J/g — PMC9418548), but it gives it in bulk,
-> and getting from annealed bulk to particles without a solvent step that resets
-> the variable is the open problem: cryomilling PET reportedly fails by surface
-> melting (10.1007/s10661-025-14582-6). That is the part I'd most want your view
-> on, since it is a particle-preparation question before it is an enzyme one.
-> Two things still make this cheaper for your group than for anyone else: the
-> capsules are yours, and Johnson et al. already characterised uptake of these
-> exact particles in RAW 264.7.
+> The control is small: DSC on each particle batch, plus one higher-crystallinity
+> arm — cryomilled bottle or fibre, no solvent — through the capsule system you
+> already have (annealing method: PMC9418548). Two things make this cheaper for
+> your group than for anyone else: the capsules are yours, and Johnson et al.
+> already characterised uptake of these exact particles in RAW 264.7.
 >
 > There's a second reason a chemical readout would help, and it's the part I'd
 > most value your view on. Loss of intracellular fluorescence can't separate
@@ -281,12 +267,8 @@ either way.
   Four new papers folded into the emails above.
 - **ORCID still unregistered.** Not needed for 1–3. Needed before the preprint
   posts, which gates #4 on the recommendation above.
-- **Two findings change the experiment** (§2C and §2D of the sweep): the
-  cryomilled high-crystallinity arm is not a solved preparation, and macrophages
-  actively export particles, so the assay needs mass balance and a label control.
-  Neither weakens the ask — if anything #4 is stronger for it. **Emails 3 and 4
-  originally promised a cryomilled ladder and were corrected on 2026-12-16**:
-  #3 now leads with the annealed ladder and keeps mechanically derived material
-  as a separate arm, and #4 states plainly that annealing yields bulk rather than
-  particles and asks Parak about that gap instead of assuming it away. Do not
-  reintroduce a cryomilled ladder in a follow-up conversation either.
+- **Two findings change the experiment, not the emails** (§2C and §2D of the
+  sweep): the cryomilled high-crystallinity arm is not a solved preparation, and
+  macrophages actively export particles, so the assay needs mass balance and a
+  label control. Neither weakens the ask — if anything #4 is stronger for it —
+  but don't promise a cryomilled ladder in a follow-up conversation.
