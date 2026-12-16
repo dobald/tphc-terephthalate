@@ -344,7 +344,7 @@ same fold family — but a clean instance with both crystal states available.
 
 ## Contact
 
-Donald Phan · dnldphan@gmail.com · [GitHub/data link]
+Donald Phan · dnldphan@gmail.com · https://github.com/dobald/tphc-terephthalate
 
 ---
 
@@ -409,7 +409,7 @@ disclosure is worth making promptly rather than in four months.*
 >
 > Donald Phan
 > dnldphan@gmail.com
-> [GitHub/data link]
+> https://github.com/dobald/tphc-terephthalate
 
 *Notes on sending, deliberately not in the email itself:*
 - *Get the address from the bioRxiv author block or the Bayreuth Biochemistry

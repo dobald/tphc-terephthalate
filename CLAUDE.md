@@ -578,9 +578,108 @@ mammalian cell (TphR, CAR/LuxAB, and a newer **PobR** sensor, *J. Biol. Eng.*
 no crystallinity series against encapsulated or intracellular enzyme; macrophages
 still unused for degradation.
 
+**4i. SWEEP RE-RUN 2026-10-13, before sending outreach. FULL RECORD:
+`results/prior_art_sweep_2026-10-13.md`.** ~12 queries. **All five gap claims
+survive — nothing published does what this project proposes.** But four new
+papers, and two of them change the experiment rather than the framing.
+
+**4i-i. ⚠️ "CryPET" IS NOT CRYOMILLED — do not re-derive this confusion.** One
+search in this sweep reported that Wang et al. used "cryomilled" particles.
+**False, and it would have falsified the central argument in two outreach
+emails.** Their substrates are **CryPET** (named for semi-**cry**stalline PET
+stock, GoodFellow ES30-PD-000132) and post-consumer PET, both prepared by
+dissolving 1 g in 10 mL **90% TFA** at 50 °C for 2 h, diluting to 20% TFA,
+stirring 24 h, centrifuging. **§3 item 4h-i is accurate as written; the
+"two papers, two solvents, one unmeasured variable" argument stands.**
+
+**4i-ii. NEW CLOSEST NEIGHBOUR — Amornloetwattana et al., *ChemSusChem* 2025,
+doi 10.1002/cssc.202502560** (8 Dec 2025). Engineered MG8 (human saliva
+metagenome) mutants G127Y/F250A and N125S/G127Y/F250A at **37 °C**; two-strain
+*E. coli* "**PETCAT**" secreting enzyme + converting **TPA → catechol**.
+**Substrates at 12% (recycled packaging) and 30% (powder) crystallinity — they
+report both numbers.**
+- **The question survives: secreted, extracellular, bacterial, bulk substrate,
+  two points not a ladder.** Encapsulated-enzyme-meets-particle-in-a-compartment
+  is still untested.
+- **But stop saying "nobody works at 37 °C on real substrate" — that is now
+  firmly false**, and a 12%-vs-30% comparison with reported crystallinity is a
+  partial version of the proposed experiment. **Cite this paper.**
+
+**4i-iii. 🆕 THE ACS NANO READOUT IS DYE-LABELLED PARTICLES — this STRENGTHENS
+the sensor argument.** Liu et al. measure degradation as **loss of intracellular
+fluorescence from fluorescently labelled PET nanoparticles**, and call their own
+result semiquantitative. They also state that IsPETase gives *"insufficient
+hydrolysis of PET at a low pH (pH = 4), which would exclude the working of
+PETase inside highly acidic endosomes/lysosomes"*, and that the enzyme is not
+expected to persist in cells beyond several days. **A falling fluorescence signal
+cannot separate hydrolysis from dye leaching or particle export. A TPA readout
+measures bond-breaking directly** — a sharper argument than "no readout exists."
+Full citation confirmed: **ACS Nano 2026 Feb 10;20(5):4106–4115**, PubMed
+41402233; authors Liu, Chow, Wang, Dierkes, Feliu, Schulz, **Streit**, **Parak**.
+
+**4i-iv. ⚠️ CHANGES THE ASSAY: macrophages actively EXPORT nanoplastics.**
+*Lysosomal dependent transcytosis of polystyrene nanoplastics within
+macrophages*, **Toxicology**, S0278691525005393 / PubMed 41038372. Polystyrene
+NPs induce **Ca²⁺-mediated lysosomal exocytosis**, with mature cathepsin D
+co-released adsorbed to the particles. Particles also exit by energy-free
+membrane penetration, and a drop in lysosomal load cannot be attributed to
+exocytosis alone (rerouting to other organelles). **In the cell type this project
+argues for, particle loss is a regulated process.** The headline experiment
+therefore needs: **mass balance** (cell-associated + medium-recovered), a
+**dye-free or isotope-labelled particle control**, a **Ca²⁺ or nocodazole arm**
+to shut the export route, and capsules-without-enzyme as the non-enzymatic
+control. A TPA readout is partly immune — an exported particle generates none —
+but say so, do not assume it.
+
+**4i-v. ⚠️ CHANGES THE SUBSTRATE PLAN: cryomilling PET may not work.**
+doi 10.1007/s10661-025-14582-6 — **cryomilling "proved ineffective due to
+surface melting of the particles during the process"** for PET; chemical routes
+(HFIP/TFA/chlorobenzene) give low reproducibility, PDI up to 11.4, aggregation
+and toxic solvent residues. Cryomilling also *raised* crystallinity in PP, PBS,
+PLA. **§5 next-step 1 says "~7% nanoprecipitated → 30–40% cryomilled
+bottle/fibre" — the top rung is not a solved preparation**, and surface melting
+would alter the very variable being controlled. Make **annealing** the primary
+ladder method (§4i-vi); keep cryomilled material as a separate real-world arm.
+
+**4i-vi. A PROPERLY SPECIFIED ANNEALING PROTOCOL + HARDER THRESHOLDS.**
+S1871678422000164 (DTU). Disks Ø6 mm × 1 mm, heating block **115 °C** for a set
+time, **quenched in ice water**; time gives the ladder. DSC: melting enthalpy
+minus cold-crystallisation enthalpy against **140 J/g**, ~10 mg, 10 °C/min.
+**Product release ceased at X_c 22–27% (LCC-ICCG) and ~17% (DuraPETase)**;
+cavities above ~10%. Corroborating: <13% almost fully degraded, >30% little or no
+weight loss. **⚠️ Physical ageing is a hidden variable: 24 h pre-soak at 65 °C
+dropped Tg 74 → 61 °C with X_c UNCHANGED and delayed enzymatic attack** (rising
+rigid amorphous fraction). **Match thermal history across arms and track RAF,
+not just X_c** — two substrates of equal crystallinity can behave differently.
+These numbers are tighter than 4b's "~10–45%" range; cite both.
+
+**4i-vii. A SECOND TphC-BASED SENSOR EXISTS — unpublished, bacterial.** Sogang
+MSc thesis 2024 (Hyun Soo Lee lab, dcollection 000000076660): **CouA** unnatural
+amino acid in TphC as FRET donor, **YFP fused at the TphC N-terminus** as
+acceptor, **~2.07-fold**, cross-reacts with MHET at **~1/11** of TPA signal.
+**Does not threaten the mammalian claim** — genetic code expansion needs an
+orthogonal tRNA/synthetase pair and UAA feeding, which is exactly what makes it
+awkward in mammalian cells — **but phrase "every genetically encoded TPA sensor
+is in E. coli" so it survives someone naming this.** It also independently
+confirms TphC tolerates N-terminal fusion, which our construct relies on.
+
+**4i-viii. THE DOCKING CASE STUDY IS UNDUPLICATED, and its framing is the
+field's own.** No retrospective docking-vs-experimental-specificity case study
+found on a solute-binding protein. The three-way distinction the preprint
+already uses — **docking accuracy (pose) vs screening utility (actives over
+decoys) vs scoring accuracy (ranking by affinity)** — is standard, and a score
+can pass one while failing another. **Cite it explicitly: it gives the project's
+core error a recognised name.** Supporting: reverse-docking finds recurring
+"interference proteins" across DOCK, Glide AND Vina
+(10.1371/journal.pone.0171433).
+
 **4g. PROCESS NOTE.** This sweep cost two claims and retired a pitch. It is the
 first time searching *narrowed* a framing instead of killing it. "No prior art
 found" ≠ "no prior art exists" — ~10 queries is not a systematic review.
+**UPDATED 2026-10-13: three sweeps, three costs — 2026-09-05 retired a pitch,
+2026-09-20 caught a missed paper, 2026-10-13 changed the experimental design and
+nearly let a search error into outgoing mail. Twelve queries found what twelve
+queries three weeks earlier did not. Search again before you send.**
 
 **5. ✅ CONFORMER CONTROL (2026-09-05) — the council's last unmet precondition,
 and it STRENGTHENED the result.** `results/week3_conformer_control.csv`;
@@ -662,9 +761,26 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
 ### Immediate next steps for the current scope
 
 1. **The headline experiment is the crystallinity ladder run inside cells.**
-   Substrate series (~7% nanoprecipitated → 30–40% cryomilled bottle/fiber),
+   Substrate series (~7% nanoprecipitated → 30–40% real bottle/fibre),
    **DSC on every batch** — the step both source papers skipped — into the
    published capsule system, in macrophages, read out as TPA.
+
+   ⚠️ **REVISED 2026-10-13 (§3 item 4i). Two parts of this plan were naive:**
+   - **Build the ladder by ANNEALING, not cryomilling.** Cryomilling PET
+     "proved ineffective due to surface melting" (4i-v) — it would alter the
+     variable being controlled. Use the 115 °C / ice-water-quench protocol with
+     DSC against 140 J/g (4i-vi), and **match thermal history across arms and
+     track rigid amorphous fraction, not just X_c** — equal-crystallinity
+     substrates can behave differently. Keep cryomilled or mechanically derived
+     material as a separate real-world arm, not the top rung.
+   - **The assay needs export controls.** Macrophages actively expel
+     nanoplastics by Ca²⁺-mediated lysosomal exocytosis (4i-iv), so particle
+     loss ≠ degradation. Required: mass balance (cell-associated +
+     medium-recovered), a dye-free/isotope-labelled particle control, a Ca²⁺ or
+     nocodazole arm, and capsules-without-enzyme. **This is the strongest
+     argument for a TPA readout** — an exported particle generates no
+     terephthalate, whereas the published fluorescence readout cannot separate
+     hydrolysis from dye loss or export (4i-iii).
 2. **A mammalian-expressed TPA sensor is the enabling instrument and does not
    exist.** This is the one thing genuinely worth building. TPAsense's topology
    is published and TphC is fully characterised, so it is bounded work.
@@ -956,6 +1072,8 @@ tphc-project/
 │   ├── preprint_docking_case_study.md    ★ THE PREPRINT DRAFT — all edits here
 │   ├── week3_conformer_control.csv       ★ open/apo control, 3 chains
 │   ├── week3_conformer_control_itc.csv   ★ same control, ITC panel
+│   ├── prior_art_sweep_2026-10-13.md     ★ LATEST SWEEP — §3 item 4i in full
+│   ├── outreach_drafts.md                ★ the 4 emails + verified addresses
 │   │  ── superseded, kept for provenance ──
 │   ├── pitch_v2_tpa_readout.md           ⛔ ARCHIVED — gap was overstated (§3.4d)
 │   ├── week2_day6_redocking.md           gate passed (still valid)
