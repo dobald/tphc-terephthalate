@@ -80,20 +80,46 @@ residue identity — never on exit codes.**
 
 Please read these before citing anything here.
 
-- **Novelty is unverified.** That docking scores can track molecular size rather
-  than affinity may well be established — ligand efficiency exists partly
-  because of this bias. The contribution here may be the *quantified case with
-  experimental ground truth*, not the phenomenon. **I have not yet run a
-  systematic prior-art search**, and I would rather say so than imply otherwise.
+- **Novelty is disconfirmed, not merely unverified.** Earlier versions of this
+  README said no systematic prior-art search had been run. One has — three
+  sweeps, the first on 2026-08-29 — and the result was negative. Scoring
+  functions tracking molecular size, scoring functions disagreeing with one
+  another, and structure predictors returning the apo state with no confidence
+  signal are **all documented phenomena**; the last was demonstrated on this very
+  periplasmic-binding-protein fold family. The contribution claimed here is only
+  the configuration: a complete experimental specificity panel published
+  alongside the docked structure, graded end to end, written up rather than
+  dropped. Read this as a case study, not a discovery.
 - **Small n.** The affinity-ranking benchmark uses **6 ligands** with published
   ITC values. A Spearman ρ on six points has a confidence interval spanning
-  nearly the whole range and should not be treated as evidence. The **6-of-6
-  false-positive result against a 61-compound screen** is the finding that
-  survives sample size.
-- **Single-conformer confound.** Every ligand was docked into 7NDS — a closed
-  structure induced-fit around terephthalate. Flexible side chains were used at
-  the designed positions, but a single conformer is still a real confound. A
-  cross-scoring-function check (`--scoring vinardo`) has **not** yet been run.
+  nearly the whole range and should not be treated as evidence. Lead with the
+  **measured range compression**, and with the **6-of-6 false-positive result
+  against a 61-compound screen** — those survive the sample size; a correlation
+  does not.
+- **One of this repository's own claims was retracted by its own audit.** An
+  earlier version of the benchmark write-up reported that the two scoring
+  functions "barely agree" (ρ = +0.143) and called the ranking arbitrary. A
+  permutation baseline then showed that the mean |ρ| of a *random* ordering of
+  six items is 0.371 — so the small-n caveat had been applied only where it
+  damaged the argument. That claim is withdrawn and two others were narrowed.
+  See `results/week3_scoring_crosscheck.md`.
+- **Single-conformer confound — tested, and the result got worse.** Every ligand
+  was originally docked into 7NDS, a closed structure induced-fit around
+  terephthalate. The panel has since been re-docked into three chains of the
+  open/apo structure 7NDR: the false positives **persist**, a confirmed
+  non-binder then outscores terephthalate outright, and on the ITC panel
+  terephthalate falls to last or second-to-last. The induced-fit explanation is
+  refuted. **Residual caveat:** the apo receptor has no native ligand, so its box
+  is centred on the pocket-residue centroid rather than the UB7 centroid —
+  absolute scores are therefore not comparable closed-versus-open, only
+  within-receptor ranks and margins.
+- **A cross-scoring-function check was run, and rescues nothing.**
+  `--scoring vinardo` reproduces the compression (17% of the experimental range
+  against Vina's 15%) and likewise lets a far weaker binder outscore the true
+  ligand — but it errs by **+2.96 kcal/mol** on terephthalate against Vina's
+  +0.73, so "use vinardo instead" is not a fix. It does *not* reproduce Vina's
+  correlation with ligand size, which is why that correlation is reported as
+  Vina-specific and leverage-dependent rather than general.
 - **Incomplete ground truth.** Only ~10 of Gautom et al.'s 61 compounds are
   named in the published text; the rest appear as drawn structures. Class
   members were **not** invented to fill the gap.
@@ -129,7 +155,7 @@ redistribution), the AutoDock Vina binary, LigandMPNN model weights, and roughly
 | `results/week1_esmfold_rmsd.md` | ★ the two-state ESMFold result |
 | `results/week2_day9_variant_docking.md` | the silent tooling failures |
 | `results/week2_day10_master_ranking.md` | 0/30, and why no top 5 was selected |
-| `results/pitch_v2_tpa_readout.md` | current collaboration proposal |
+| `results/pitch_v3_crystallinity.md` | the current collaboration proposal (v1 and v2 are archived in `results/`, superseded but kept as a record of retired reasoning) |
 | `council/` | external critique, including of this repository's claims |
 
 ---
