@@ -180,66 +180,235 @@ def annotate(name, seq, tphc_ref):
             "ok": ok, "muts": muts}
 
 
-# Most-frequent human codon per residue (Kazusa H. sapiens), avoiding CGA/CGG
-# (rare-ish Arg) and ATA. First-pass only -- see caveats in design().
-HUMAN_CODON = {
-    'A': 'GCC', 'R': 'CGC', 'N': 'AAC', 'D': 'GAC', 'C': 'TGC', 'Q': 'CAG',
-    'E': 'GAG', 'G': 'GGC', 'H': 'CAC', 'I': 'ATC', 'L': 'CTG', 'K': 'AAG',
-    'M': 'ATG', 'F': 'TTC', 'P': 'CCC', 'S': 'AGC', 'T': 'ACC', 'W': 'TGG',
-    'Y': 'TAC', 'V': 'GTG',
+# All synonymous codons per residue, ordered by human usage frequency
+# (Kazusa H. sapiens), most-frequent first. CGA is demoted below its raw
+# frequency: it is the least-used Arg codon and a CpG mutational hotspot.
+#
+# WHY THE FULL TABLE AND NOT TWO CODONS PER RESIDUE. The earlier version of
+# this function offered a primary and one alternate. That is too tight to fix
+# a defect that spans a codon boundary, and it produced two real failures
+# caught by scripts/sensor_synthesis_check.py:
+#   * poly-C(6) at nt 396 in "...N F P P D...". Phe TTC ends in C, then
+#     Pro CCC + Pro CCT adds five more. BOTH Pro alternates kept the run over
+#     the limit, so the filter rejected everything and silently fell back to
+#     the primary. Pro CCA removes the run outright -- but CCA was not on the
+#     menu.
+#   * two 12 bp direct repeats, DGPVM/DGPVL and KLPVK/KLPVP. These are
+#     mScarlet3-vs-cpGFP homology: two fluorescent-protein folds share short
+#     motifs, and a deterministic codon table maps an identical peptide to
+#     identical DNA every time. Breaking them needs a THIRD choice.
+# Using a lower-frequency codon at a handful of positions out of ~770 is not
+# a measurable expression cost; leaving a vendor-rejecting defect is.
+CODONS = {
+    'A': ['GCC', 'GCT', 'GCA', 'GCG'],
+    'R': ['CGC', 'AGA', 'AGG', 'CGG', 'CGT', 'CGA'],
+    'N': ['AAC', 'AAT'],
+    'D': ['GAC', 'GAT'],
+    'C': ['TGC', 'TGT'],
+    'Q': ['CAG', 'CAA'],
+    'E': ['GAG', 'GAA'],
+    'G': ['GGC', 'GGA', 'GGG', 'GGT'],
+    'H': ['CAC', 'CAT'],
+    'I': ['ATC', 'ATT', 'ATA'],
+    'L': ['CTG', 'CTC', 'CTT', 'TTG', 'CTA', 'TTA'],
+    'K': ['AAG', 'AAA'],
+    'M': ['ATG'],
+    'F': ['TTC', 'TTT'],
+    'P': ['CCC', 'CCT', 'CCA', 'CCG'],
+    'S': ['AGC', 'TCC', 'TCT', 'AGT', 'TCA', 'TCG'],
+    'T': ['ACC', 'ACA', 'ACT', 'ACG'],
+    'W': ['TGG'],
+    'Y': ['TAC', 'TAT'],
+    'V': ['GTG', 'GTC', 'GTT', 'GTA'],
 }
-ALT_CODON = {   # second choice, used to break homopolymer runs
-    'A': 'GCT', 'R': 'AGA', 'N': 'AAT', 'D': 'GAT', 'C': 'TGT', 'Q': 'CAA',
-    'E': 'GAA', 'G': 'GGA', 'H': 'CAT', 'I': 'ATT', 'L': 'CTC', 'K': 'AAA',
-    'M': 'ATG', 'F': 'TTT', 'P': 'CCT', 'S': 'TCC', 'T': 'ACT', 'W': 'TGG',
-    'Y': 'TAT', 'V': 'GTC',
-}
+HUMAN_CODON = {aa: cs[0] for aa, cs in CODONS.items()}   # most-frequent choice
 KOZAK = "GCCACC"
 AVOID = {"EcoRI": "GAATTC", "BamHI": "GGATCC", "NotI": "GCGGCCGC",
          "XhoI": "CTCGAG", "HindIII": "AAGCTT", "NheI": "GCTAGC"}
+
+# Strictest homopolymer limits published by IDT or Twist (see
+# scripts/sensor_synthesis_check.py for provenance): IDT calls >=10 A/T or
+# >=6 G/C a problem sequence, so the caps are 9 and 5.
+HP_AT, HP_GC = 9, 5
+REPEAT_K = 12          # Twist flags direct repeats above ~12-16 bp
 
 
 def _gc(s):
     return (s.count("G") + s.count("C")) / len(s) if s else 0.0
 
 
+def _hp_excess(s):
+    """Total homopolymer length over the per-base cap in s. 0 means clean."""
+    bad = 0
+    for m in re.finditer(r"(A+|T+|G+|C+)", s):
+        b, n = m.group(1)[0], len(m.group(1))
+        cap = HP_AT if b in "AT" else HP_GC
+        if n > cap:
+            bad += n - cap
+    return bad
+
+
+def _site_count(s):
+    """
+    Total unwanted restriction sites in s.
+
+    COUNT, NEVER MEMBERSHIP -- the same trap the site-removal pass below
+    already documents, and one this module has now hit twice. The repair
+    passes run BEFORE restriction-site removal, so the sequence they see
+    still contains sites. A guard of the form "reject any trial containing a
+    site" is therefore unsatisfiable at that point: every candidate inherits
+    the pre-existing sites and every genuine fix is thrown away silently,
+    leaving the defect in place with no error. Guard on "does not ADD a site"
+    instead.
+    """
+    return sum(s.count(v) for v in AVOID.values())
+
+
+def _codon_list(dna):
+    return [dna[i:i + 3] for i in range(0, len(dna), 3)]
+
+
+def _fix_homopolymers(dna, protein):
+    """
+    Repair homopolymer violations that the greedy pass could not see coming.
+
+    WHY A SECOND PASS IS NEEDED. Building left to right cannot look ahead, and
+    the offending choice is usually EARLIER than the violation. The real case
+    here is "...N F P P D...": Phe TTC ends in C and the first Pro CCC brings
+    the run to four, which is legal. Then EVERY Pro codon begins CC, so the
+    second Pro forces six C's no matter which synonym it takes -- the fix has
+    to change the FIRST Pro (CCA or CCT), two codons back from the violation.
+    So this pass considers the two codons preceding each run as well as the
+    run itself, and accepts only swaps that strictly reduce total overrun,
+    which also guarantees it terminates.
+    """
+    for _ in range(40):
+        hit = None
+        for m in re.finditer(r"(A+|T+|G+|C+)", dna):
+            b, n = m.group(1)[0], len(m.group(1))
+            if n > (HP_AT if b in "AT" else HP_GC):
+                hit = m
+                break
+        if hit is None:
+            break
+        before = _hp_excess(dna)
+        lo = max(0, hit.start() // 3 - 2)
+        hi = min(len(protein) - 1, hit.end() // 3)
+        fixed = False
+        for k in range(lo, hi + 1):
+            cur = dna[k * 3:k * 3 + 3]
+            for alt in CODONS[protein[k]]:
+                if alt == cur:
+                    continue
+                trial = dna[:k * 3] + alt + dna[k * 3 + 3:]
+                if (_hp_excess(trial) < before
+                        and _site_count(trial) <= _site_count(dna)):
+                    dna, fixed = trial, True
+                    break
+            if fixed:
+                break
+        if not fixed:
+            break      # no synonymous escape; the screen will report it
+    return dna
+
+
+def _swap_ok(dna, k, alt):
+    """
+    Putting codon alt at index k, if it introduces no NEW defect.
+
+    Homopolymers are judged locally (a swap can only affect its own
+    neighbourhood) but restriction sites are counted globally, for the reason
+    given in _site_count: this runs before site removal, so sites are still
+    present and a membership test would reject everything.
+    """
+    trial = dna[:k * 3] + alt + dna[k * 3 + 3:]
+    lo, hi = max(0, k * 3 - 12), min(len(trial), k * 3 + 15)
+    if _hp_excess(trial[lo:hi]) > _hp_excess(dna[lo:hi]):
+        return None
+    if _site_count(trial) > _site_count(dna):
+        return None
+    return trial
+
+
 def back_translate(protein, target_gc=0.55):
     """
-    Human-codon back-translation with three corrections applied in order.
+    Human-codon back-translation with four corrections applied in order.
 
     1. GC steering. Most-frequent human codons are GC-rich; naive optimisation
        of this construct lands at ~66% GC, high enough to hurt synthesis and
-       promote mRNA secondary structure. At each residue we pick whichever of
-       the two candidate codons moves running GC toward the target.
-    2. Homopolymer breaking. Runs of >=5 identical bases are avoided where the
-       alternative codon removes them.
-    3. Restriction-site removal. Sites in AVOID are excised afterwards by
-       swapping a single overlapping codon for its synonym.
+       promote mRNA secondary structure. At each residue we prefer a codon
+       that moves running GC toward the target, among those that are otherwise
+       acceptable.
+    2. Homopolymer breaking, against the strictest published vendor caps
+       (9 for A/T, 5 for G/C). If NO synonymous codon avoids a violation the
+       function now takes the one that MINIMISES the overrun, instead of
+       falling back to the primary codon and losing the comparison entirely.
+    3. Direct-repeat breaking. Any sequence repeated >=REPEAT_K bp is recoded
+       at its second occurrence. Needed because homologous peptide motifs in
+       mScarlet3 and cpGFP back-translate to identical DNA.
+    4. Restriction-site removal. Sites in AVOID are excised by swapping an
+       overlapping codon for a synonym.
 
-    Codon choice is limited to two synonyms per residue, so all three
-    corrections are best-effort: the function reports what it could not fix
-    rather than silently leaving it.
+    Every correction is still best-effort and none is trusted blind:
+    scripts/sensor_synthesis_check.py re-screens the finished sequence
+    independently of how it was built.
     """
     out = []
     for aa in protein:
-        c1, c2 = HUMAN_CODON[aa], ALT_CODON[aa]
+        cands = CODONS[aa]
         cur = "".join(out)
-        cands = [c1] if c1 == c2 else [c1, c2]
-
-        # (2) prefer a codon that does not create a >=5 homopolymer
-        ok = [c for c in cands
-              if not any(b * 5 in (cur[-8:] + c) for b in "ACGT")]
-        if ok:
-            cands = ok
-
-        # (1) among survivors, steer running GC toward the target
-        if len(cands) > 1:
-            cands.sort(key=lambda c: abs(_gc(cur + c) - target_gc))
-        out.append(cands[0])
+        tail = cur[-12:]
+        # (2) reject codons that push a homopolymer over the cap; if they all
+        #     do, keep the least-bad rather than silently taking cands[0].
+        scored = [(_hp_excess(tail + c), abs(_gc(cur + c) - target_gc), i, c)
+                  for i, c in enumerate(cands)]
+        best_excess = min(s[0] for s in scored)
+        survivors = [s for s in scored if s[0] == best_excess]
+        # (1) among survivors, steer running GC toward the target, breaking
+        #     ties by human codon frequency (the original list order).
+        survivors.sort(key=lambda s: (s[1], s[2]))
+        out.append(survivors[0][3])
 
     dna = "".join(out)
 
-    # (3) remove unwanted restriction sites by swapping one overlapping codon
+    # (2b) repair violations the greedy pass could not anticipate
+    dna = _fix_homopolymers(dna, protein)
+
+    # (3) break direct repeats, recoding the SECOND occurrence only
+    for _ in range(40):
+        seen, dup = {}, None
+        for i in range(len(dna) - REPEAT_K + 1):
+            kmer = dna[i:i + REPEAT_K]
+            if kmer in seen:
+                dup = (seen[kmer], i)
+                break
+            seen[kmer] = i
+        if dup is None:
+            break
+        start, second = dup
+        fixed = False
+        # Try each codon overlapping the repeat, preferring the most frequent
+        # synonym that both breaks the repeat and keeps the sequence clean.
+        for k in range(second // 3, (second + REPEAT_K) // 3 + 1):
+            if k >= len(protein):
+                break
+            aa = protein[k]
+            cur = dna[k * 3:k * 3 + 3]
+            for alt in CODONS[aa]:
+                if alt == cur:
+                    continue
+                trial = _swap_ok(dna, k, alt)
+                if trial is None:
+                    continue
+                if trial[second:second + REPEAT_K] != trial[start:start + REPEAT_K]:
+                    dna, fixed = trial, True
+                    break
+            if fixed:
+                break
+        if not fixed:
+            break      # cannot break this repeat synonymously; screen reports it
+
+    # (4) remove unwanted restriction sites by swapping one overlapping codon
     for name, site in AVOID.items():
         guard = 0
         while site in dna and guard < 20:
@@ -248,20 +417,20 @@ def back_translate(protein, target_gc=0.55):
             for k in range(pos // 3, (pos + len(site)) // 3 + 1):
                 if k >= len(protein):
                     break
-                aa = protein[k]
-                c1, c2 = HUMAN_CODON[aa], ALT_CODON[aa]
-                if c1 == c2:
+                for alt in CODONS[protein[k]]:
+                    if alt == dna[k * 3:k * 3 + 3]:
+                        continue
+                    trial = dna[:k * 3] + alt + dna[k * 3 + 3:]
+                    # Count, not membership: there may be SEVERAL copies of a
+                    # site. Testing "site not in trial" rejects a swap that
+                    # removes THIS occurrence while another remains elsewhere,
+                    # so the loop gives up with sites still present.
+                    if trial.count(site) < dna.count(site):
+                        dna = trial
+                        break
+                else:
                     continue
-                cur = dna[k * 3:k * 3 + 3]
-                alt = c2 if cur == c1 else c1
-                trial = dna[:k * 3] + alt + dna[k * 3 + 3:]
-                # Count, not membership: there may be SEVERAL copies of a site.
-                # Testing "site not in trial" rejects a swap that removes THIS
-                # occurrence while another remains elsewhere, so the loop gives
-                # up with sites still present.
-                if trial.count(site) < dna.count(site):
-                    dna = trial
-                    break
+                break
             else:
                 break
     return dna
@@ -327,11 +496,18 @@ def design():
             fh.write(dna[i:i + 60] + "\n")
     print("\n  wrote %s" % os.path.relpath(out_p, PROJECT_ROOT))
 
-    print("\n  CAVEATS -- first-pass design, NOT a synthesis-ready order:")
-    print("   * Codon optimisation is most-frequent-codon with homopolymer breaking.")
-    print("     It does NOT model mRNA secondary structure, CpG content, cryptic")
-    print("     splice sites, or vendor manufacturability. Run the final sequence")
-    print("     through a synthesis vendor's optimiser before ordering.")
+    print("\n  CAVEATS -- the CDS is screened, but this is not yet an order:")
+    print("   * Codon optimisation covers human codon usage, GC steering, the")
+    print("     strictest published vendor homopolymer caps, direct repeats and")
+    print("     restriction sites. Re-screen any change with")
+    print("     'python -m scripts.sensor_synthesis_check', which also covers")
+    print("     polyadenylation signals, splice consensus, CpG and Kozak.")
+    print("   * STILL NOT MODELLED: mRNA secondary structure (no folding free")
+    print("     energy is computed anywhere in this project), and vendor-specific")
+    print("     manufacturability scoring. Run the vendor's own analyzer at order")
+    print("     time -- it is free and it is the one that decides.")
+    print("   * NO CLONING CONTEXT YET: this is Kozak + CDS + stop only. It needs")
+    print("     a backbone and flanking overhangs/sites before it can be ordered.")
     print("   * Source is CC-BY-NC-ND. Sequences are facts and not copyrightable,")
     print("     but check patents before any commercial use. TPAsense IP status is")
     print("     UNKNOWN and unchecked (US 12281353 is a DIFFERENT sensor --")

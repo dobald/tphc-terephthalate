@@ -812,9 +812,77 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
    underperformed. One codon removes it. **Do not re-drop the Ser.**
 
    Still untested predictions: expression level, folding at 37 °C in mammalian
-   cytosol, and pKa. Codon optimisation is first-pass (most-frequent codon + GC
-   steering + site removal); it does NOT model mRNA structure, CpG or cryptic
-   splice sites — **run a vendor optimiser before ordering.**
+   cytosol, and pKa.
+
+   **🆕 SCREENED AND MADE ORDERABLE 2026-12-24.** Two new scripts complete the
+   chain `sensor_design` → `sensor_synthesis_check` → `sensor_cloning`.
+
+   **2a. `python -m scripts.sensor_synthesis_check`** screens the CDS for what a
+   vendor rejects and what a mammalian cell does to a transgene. **It found
+   three real defects in the design that had been sitting at "8/8 checks":**
+   - **poly-C run of 6 at nt 396**, in `...N F P P D...` — Phe `TTC` donates a C,
+     then `CCC`+`CCT`. IDT calls ≥6 G/C a problem sequence.
+   - **two 12 bp direct repeats**, `DGPVM`/`DGPVL` and `KLPVK`/`KLPVP`. These are
+     **mScarlet3-vs-cpGFP homology** — two FP folds share short motifs and a
+     deterministic codon table maps an identical peptide to identical DNA every
+     time. Expect this in ANY two-FP construct.
+
+   All three had ONE root cause: two synonymous codons per residue is too tight
+   to fix a defect spanning a codon boundary. `back_translate` now carries the
+   **full synonymous codon table** plus a **look-back repair pass** — the
+   offending choice is usually EARLIER than the violation (here, the first Pro,
+   two codons back), which a greedy left-to-right builder cannot see.
+   **Protein unchanged; only codons moved. 766 aa / 2307 nt / GC 55.2% still
+   hold, so the headline numbers above needed no correction.**
+
+   ⚠️ **VENDOR THRESHOLDS CONFLICT — do not hardcode one and call it the spec.**
+   Checked 2026-12-24: IDT says GC 25–75% and homopolymer ≥10 A/T or ≥6 G/C;
+   Twist's technical note says GC 25–65%, homopolymer ≤13, repeats >12–16; its
+   analyzer page says GC 25–75%, homopolymer up to 30; and one Twist FAQ says
+   the only hard rules are homopolymer ≥14 and no CcdB. **Three Twist pages, three
+   homopolymer limits.** The script screens against the STRICTEST value either
+   vendor publishes and says so. Twist also scores manufacturability with an ML
+   model over GC, homopolymer, repeat length and repeat DENSITY jointly, so
+   borderline metrics compound. Passing locally is not acceptance.
+
+   **2b. `python -m scripts.sensor_cloning`** emits the order-ready Gibson
+   fragment for **pcDNA3.1(+)**, cut **HindIII (911) + XhoI (985)** — both sites
+   regenerated for diagnostic digest, both already in `AVOID` so absent from the
+   CDS. 2357 nt with 25 nt arms. It re-screens the **junctions**, which nothing
+   else does, because they do not exist until the arms are attached: a
+   homopolymer across a seam, a site formed half by arm and half by Kozak, or a
+   repeat between the two arms. All clean.
+
+   **The staged plan (chosen 2026-12-24): pcDNA3.1(+) first** to test expression,
+   folding and pKa cheaply in HEK293T/HeLa, **then move the validated insert to a
+   lentiviral backbone for macrophages**, which plasmid transfection reaches
+   poorly. Do not skip the pilot — a folding failure in macrophages would be
+   inseparable from the hard cell type.
+
+   ⚠️ **THE VECTOR TRANSCRIPTION IS SELF-CHECKED, NOT TRUSTED.** The 450 bp
+   polylinker in `sensor_cloning.py` is transcribed from the Invitrogen pcDNA3.1
+   manual (V790-20, Version K, 2010, doc 28-0104), page 3 — its `/MT###` glyph
+   references needed decoding before the text was readable. `validate_vector()`
+   asserts all 12 labelled enzyme sites fall at the positions the manual's
+   labels imply; they do, which independently confirms every base. **Keep that
+   check.** A wrong base in a homology arm fails SILENTLY.
+
+   **STILL NOT DONE, and three of them are the owner's, not Claude's:**
+   1. **Diff the arms against the actual plasmid map** (SnapGene/Benchling).
+      pcDNA3.1 variants exist; the 2010 manual cannot know the tube in the freezer.
+   2. **Confirm HindIII and XhoI cut ONCE in the full 5428 bp.** The manual
+      figure covers only bases 689–1138 — uniqueness outside the polylinker is
+      **not established anywhere in this project.**
+   3. **Run the vendor's own analyzer.** Free, and it is the one that decides.
+   4. ⚠️ **mRNA SECONDARY STRUCTURE IS MODELLED NOWHERE IN THIS PROJECT.** No
+      folding free energy is computed at any stage. Needs ViennaRNA. This is the
+      one caveat from the original "run a vendor optimiser" warning that is
+      still fully open.
+
+   ⚠️ **Sequence outputs are gitignored and must stay so** — TPAsense is
+   CC BY-NC-ND, so nothing derived from it is published. The rule is now the
+   pattern `results/mammalian_tpa_sensor*.fasta`; the earlier exact-path rule
+   did not cover `sensor_cloning.py`'s output and it would have been committed.
 3. **Sense in cytosol or medium, not the lumen** — §3 item 2 settles this; the
    pH artefact is 6–111× the analyte signal and cannot be calibrated away.
 4. **Macrophages, not HeLa** — the physiologically relevant cell, and
@@ -1025,6 +1093,8 @@ is not.
 | Redock RMSD looks huge despite a visually correct pose | Terephthalate symmetry — use `obrms`, not per-atom RMSD (Section 2) |
 | Ligand PDBQT net charge ≠ −2.0 | Expected Gasteiger behavior, not a bug — and irrelevant to Vina's default scoring (Section 2) |
 | `WinError 2: cannot find the file specified` when launching an external tool, even though the path exists | Windows `subprocess`/`CreateProcess` will not resolve a *relative* forward-slash path that `os.path.isfile()` happily accepts against the CWD. Always resolve tool paths to absolute before `subprocess.run` — `scripts/docking.py` does this via `_resolve_exe()`. Applies equally to the FoldX wrapper still to be written. |
+| A codon-repair pass "runs" but changes nothing, leaving the defect in place with no error | **Membership, not count — and this file already warned about it one function away.** A repair guarded by `not any(site in trial for site in AVOID)` is **unsatisfiable** when it runs BEFORE restriction-site removal: the sequence still contains sites, so every candidate inherits them and every genuine fix is rejected silently. Guard on **`_site_count(trial) <= _site_count(dna)`** — "does not ADD a defect", never "contains no defect". The site-removal pass below it had carried a "Count, not membership" comment since Day 9 and the bug was reintroduced four lines above it (2026-12-24). Applies to any ordered repair pipeline where a later stage cleans what an earlier stage must tolerate. |
+| `conda run -n tphc python -c "<multi-line>"` dies with `NotImplementedError: Support for scripts where arguments contain newlines not implemented` | Known conda limitation, not a code bug. Write the snippet to a file in the scratchpad and run that instead. For files fetched from the web, run with `python -I` and pass the path as an argument. |
 
 ---
 
@@ -1058,6 +1128,8 @@ tphc-project/
 │   ├── conformer_control.py     open/apo 7NDR control vs closed 7NDS ★
 │   ├── make_figures.py          Figures 1-5; --plain = manuscript set ★
 │   ├── sensor_design.py         TPAsense annotation + mammalian construct ★
+│   ├── sensor_synthesis_check.py  vendor + mammalian defect screen ★
+│   ├── sensor_cloning.py        order-ready pcDNA3.1(+) Gibson fragment ★
 │   └── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──

@@ -62,5 +62,9 @@ env/
 .claude/
 
 # Third-party sequence data -- see data/README_tpasense_sequences.md
+# The published TPAsense sequence is CC BY-NC-ND, so neither it nor anything
+# derived from it is committed. Pattern, not exact names: the earlier
+# exact-path rule did not cover sensor_cloning.py's output and it would have
+# been published.
 data/tpasense_variants.fasta
-results/mammalian_tpa_sensor.fasta
+results/mammalian_tpa_sensor*.fasta
