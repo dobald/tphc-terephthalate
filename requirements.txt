@@ -3,6 +3,13 @@ biopython>=1.81
 py3Dmol
 requests
 numpy
+scipy            # power_audit, scoring_crosscheck
+
+# mRNA secondary structure (scripts/sensor_mrna_structure.py)
+# Ships a cp311 win_amd64 wheel with ZERO dependencies, so pip is safe here.
+# Do NOT `conda install` it -- the tphc env is pip-managed and a conda install
+# once downgraded numpy 2.4.6 -> 1.24.4 and broke every script in the project.
+ViennaRNA>=2.6
 
 # Variant design (ProteinMPNN via ColabDesign)
 git+https://github.com/sokrypton/ColabDesign.git
@@ -17,13 +24,24 @@ git+https://github.com/sokrypton/ColabDesign.git
 #   update the OBABEL constant in scripts/setup.py accordingly — do NOT
 #   assume /usr/bin/obabel as on the old Colab environment.
 #
-# - AutoDock Vina: pip install fails on Windows (no prebuilt wheel, tries
-#   to compile from source and errors on "Failed to build 'vina'").
-#   Install via conda instead:
-#     conda install -c conda-forge vina
-#   (fallback channel if that fails: conda install -c conda-forge -c ccsb-scripps vina)
-#   Verify with: python -c "from vina import Vina; print('vina OK')"
+# - AutoDock Vina: THERE ARE NO PYTHON BINDINGS ON WINDOWS AT ALL.
+#   `pip install vina` fails (no wheel for any version; it tries to compile
+#   and errors on "Failed to build 'vina'") AND conda-forge has no win-64
+#   `vina` package either -- only `qvina`, which is a different program.
+#   An earlier version of this file recommended
+#   `conda install -c conda-forge vina`; that advice was wrong and is recorded
+#   as such in CLAUDE.md's bug ledger. Do not `import vina`.
+#   Instead: download the official Scripps CCSB standalone CLI binary to
+#     external_tools/vina/vina_1.2.7_win.exe
+#   and drive it via subprocess (scripts/docking.py does this). Same engine,
+#   same scoring function.
+#   Verify with: .\external_tools\vina\vina_1.2.7_win.exe --version
 #
 # - FoldX: download manually from https://foldxsuite.crg.eu under academic
-#   license, place the binary in external_tools/foldx/. Cannot be pip-installed
-#   or fetched automatically.
+#   license. Cannot be pip-installed or fetched automatically.
+#   Take FoldX 5.1, NOT "FoldXPRO" -- the latter is a different suite and does
+#   not carry the RepairPDB/BuildModel commands this project is built around.
+#   The binary goes at external_tools/foldx.exe -- a FILE, not the directory
+#   external_tools/foldx/, which is empty. Its molecules/ parameter directory
+#   belongs at the PROJECT ROOT; FoldX finds it via cwd, so run with the
+#   project root as the working directory.

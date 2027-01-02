@@ -23,6 +23,15 @@
   pose-prediction gate does not license cross-ligand affinity ranking.
 - **THE ACTIVE PITCH IS `results/pitch_v3_crystallinity.md`** (since 2026-09-05).
   All pitch edits, revisions and rewrites go there and nowhere else.
+  **🔄 MAJOR REVISION 2027-01-01 — rewritten onto the PARTICLE-SIZE axis** (§3
+  item 4j, §5 next-step 1). It previously asked where on the *crystallinity* axis
+  intracellular hydrolase fails at fixed nanoparticle size; that question is not
+  answerable as posed. Also folded in: the mandatory export controls and the
+  ChemSusChem 37 °C paper from the 2026-10-13 sweep, which had never reached the
+  pitch, and the ACS Nano roadmap quote as the lead hook. The **Höcker cover
+  email inside it is marked SENT and must stay verbatim** — it cites a 2026-09-20
+  literature check and is a record of what went out, with a dated note beside it
+  listing what has changed for any follow-up.
   **TWO pitches are now ARCHIVED — never edit, update or send either:**
   - `results/week3_day14_collaboration_pitch.md` — central ask already answered
     in the literature (TPAsense existed).
@@ -318,7 +327,7 @@ Everything below is settled; do not re-open without new evidence.
 | Is a better binder needed? | **No** — 0/30 designed variants beat WT, correctly | `week2_day10_master_ranking.md` |
 | Is recognition the bottleneck? | **No** — Tim4; uptake already efficient; particles suppress efferocytosis | `week3_architecture_analysis.md` |
 | Can PET be degraded in a lysosome? | **Yes, demonstrated** — encapsulated IsPETase + PEI proton buffer, HeLa, 2 days | `week3_prior_art_check.md` |
-| Can degradation products be measured? | **NO — the open gap.** MS for TPA/BHET failed | `week3_prior_art_check.md` |
+| Can degradation products be measured? | ⚠️ **ROW CORRECTED 2027-01-01. It read "NO — the open gap. MS for TPA/BHET failed", which §3 item 4d RETRACTED in 2026-09-05 — the table was never updated to match.** TPA *can* be measured: HPLC in serum, three bacterial biosensors (1 µM LOD), TPAsense at 99 nM, and Liu et al.'s own HOTP/Fenton assay. **The real gap is narrower: no TPA readout works inside a live mammalian cell** — HOTP needs H₂O₂ + Fe²⁺ and the authors only ran it "in test tube" (4j-v) | §3 items 4d, 4j-v |
 
 ### ⚠️ VOID — never cite these (docking artefacts)
 
@@ -450,10 +459,29 @@ apo and bound pKa values — exactly what is unpublished.
 
 **3. Acid destabilisation is real but not limiting.**
 `python -m scripts.sensor_liability`. FoldX: ΔG −63.2 (pH 7.4) → −60.3 (pH 5.0)
-→ −59.2 (pH 4.5) = **+2.9 kcal/mol** at lysosomal pH, ~6 °C of Tm. From
-TPAsense's Tm 59 °C that leaves ~53 °C — still folded at 37 °C. Protease risk
-cannot be settled computationally; the worrying sites are the **cpGFP fusion
-linkers**, sequence unpublished.
+→ −59.2 (pH 4.5) = **+2.9 kcal/mol** at lysosomal pH, a **drop** of ~6 °C in Tm.
+From **TPAsense3.2's TphC Tm of 62 °C apo** that leaves **~56 °C** — still folded
+at 37 °C. Protease risk cannot be settled computationally; the worrying sites are
+the **cpGFP fusion linkers**, sequence unpublished.
+
+⚠️ **CORRECTED 2027-01-01, two errors at once. This line read "From TPAsense's
+Tm 59 °C that leaves ~53 °C."**
+- **Wrong variant.** 59 °C is **TPAsense2**, which the retired v2 scope was built
+  around. The mammalian construct is built from **TPAsense3.2**, whose TphC
+  domain melts at **62 °C** apo. Supporting Table 1 reports a different TphC Tm
+  for every variant — 43 / 59 / 61 / 62 °C for 1 / 2 / 3.1 / 3.2 — all
+  transcribed in `tpasense_construct_facts.md` §2.
+- **The script had the sign backwards since the first commit** (`adda1ca`).
+  FoldX reports total ΔG, so destabilisation makes ΔΔG *positive*; the code
+  **added** it to Tm and printed acidification *raising* Tm to 65 °C while this
+  file recorded 53 °C from the same inputs. The two disagreed for the project's
+  whole life and neither flagged it, because the verdict ("still folded at
+  37 °C") is true under either sign. Now asserted, not assumed — see the bug
+  ledger.
+- `results/pitch_v3_crystallinity.md` already said **62 °C → ~56 °C** and was
+  right all along; this file and the script were the stale ones. Archived
+  `pitch_v2_tpa_readout.md` says 59 °C and is **correct in its own context** —
+  it was written around TPAsense2. Not an error, so no correction there.
 
 **4. 🔬 SUBSTRATE + PRIOR-ART SWEEP (2026-09-05) — retired the v2 scope, opened
 the current one.** ~10 searches across forward citations, preprints, patents and
@@ -673,13 +701,177 @@ core error a recognised name.** Supporting: reverse-docking finds recurring
 "interference proteins" across DOCK, Glide AND Vina
 (10.1371/journal.pone.0171433).
 
+**4j. SWEEP RE-RUN 2027-01-01 — THE HEADLINE EXPERIMENT CHANGES AXIS. FULL
+RECORD: `results/prior_art_sweep_2027-01-01.md`.** ~14 queries + 5 full-text
+reads, aimed at a question three earlier sweeps never asked: *how does anyone
+make PET particles of controlled, **measured** crystallinity?* **All five gap
+claims survive.** But the answer reframes the experiment.
+
+**4j-i. ✅ THE PARTICLE-PREP ROUTE EXISTS — melt-quench-and-mill.**
+Garate, Leibler *et al.*, ***PNAS*** 2025, **122**(29), doi
+10.1073/pnas.2505611122 (PubMed 40658850). **150–300 µm particles made by melt
+quenching and milling**, LCC-ICCG, 65 °C; PET is *"quenched to a metastable
+amorphous state prior to enzymatic hydrolysis."* Blending PET nonwoven with PBT
+took yield from 20%/1% to **90%**.
+- **Neither solvent (resets crystallinity, 4h-i) nor plain cryomilling (fails on
+  PET by surface melting, 4i-v).** Crystallinity is set thermally by the quench;
+  milling comes after. That is the step §5 next-step 1 was missing.
+- ⚠️ **But 150–300 µm is ~3 orders above the 138 nm used in cells and above the
+  ~10–20 µm phagocytic limit. The unsolved span is ~200 nm to ~10 µm — exactly
+  the phagocytosable range.** Say it that way; do not say the gap is closed.
+
+**4j-ii. 🆕 A PHYSICAL MODEL OF THIS EXPERIMENT EXISTS.** Schindler, Garate &
+Leibler, ***Macromolecules*** 2026, **59**(5):3226–3239, doi
+10.1021/acs.macromol.5c03444. Spherulites are **inert to enzyme**; only the
+amorphous matrix is cleaved. **Spherulite internal crystallinity is only 30–40%**,
+so spherulite volume fraction ≠ measured crystallinity (10% crystallinity ≈ 35%
+spherulite by volume). Fitted seed radius **Rs0 = 1.5–1.6 µm**; degraded outer
+layer converges at **~32 µm**, beyond which a particle keeps a resistant core.
+Bottle flake + textile, 65–75 °C, Rh0 = 80 µm. **No cells, no lysosomes.**
+⚠️ **No critical particle diameter is stated — do not quote one from this paper.**
+
+**4j-iii. ⚠️ CRYSTALLINITY RISES DURING THE ASSAY — measured, on PET, at
+nanoparticle scale.** Vogel *et al.*, ***Sci. Total Environ.*** 2021,
+**773**:145111 (PubMed 33940717). ITC + XRD on ~85 nm PET nanoparticles:
+**crystallinity INCREASED during enzymatic degradation**, tied to incomplete
+degradation; only ~12.9 ± 2.4% of ester bonds cleaved. **Consuming the amorphous
+fraction raises the crystallinity of what remains, so a "30% rung" does not stay
+at 30%.** → Report X_c **before AND after** every arm; treat ladder values as
+*starting* conditions, never as a controlled variable.
+
+**4j-iv. ⚠️ A CLAIM THAT LOOKS DECISIVE AND IS NOT — "PET under 200 nm is
+necessarily amorphous."** 4j-ii's paper says *"Welzel [16] observed that if the
+plastic particles are small enough, up to 200nm, they are totally amorphous."*
+**Verified with context before recording, and it does not carry that weight:**
+it is a **citation to a 2003 PhD thesis** (K. Welzel, TU Braunschweig, doi
+10.24355/dbbs.084-200511080100-527); it is **empirical, explicitly NOT a
+nucleation or geometry limit**; and **the particles were not PET** — PPeT, SP 4/6
+and SP 4/8. No minimum spherulite size is stated anywhere in the paper.
+→ **Treat as a hypothesis worth testing, never as a physical law.** It is good
+for the project either way: untested on PET and unmeasured on the particles
+actually used in cells, so measuring it is a contribution, not a formality.
+
+**4j-v. 🆕 ACS NANO IS NOW OPEN ACCESS (PMC12895564) — claims verified, and the
+authors ask for this project.** *"Crystallinity"* still **absent** (4a
+confirmed); dye-loss readout and *"semiquantitative"* confirmed verbatim (4i-iii).
+Four new facts:
+1. **They DO have a TPA assay and could not bring it into cells** — HOTP
+   fluorescence from a **Fenton reaction of TPA with FeSO₄ + H₂O₂**, but *"the
+   HOTP assay is only used 'in test tube' but not for the in vitro experiments …
+   the linear range and the limit of detection … were not determined."*
+   **⛔ STOP SAYING "no TPA readout exists."** Say: the only readout they had
+   needs H₂O₂ + Fe²⁺ and cannot run in a live cell.
+2. **Their roadmap asks for this deliverable:** *"Direct detection of
+   extracellular degradation products would allow for quantitative degradation
+   assays."* Their proposed fix is **ICP-MS on metal-doped particles** — a TPA
+   sensor answers it without doping the substrate. **Best pitch hook found.**
+3. **They reject genetically encoded PETase on grounds that do not apply to a
+   SENSOR:** *"PETase produced upon genetic transfection would reside in the
+   cytosol and thus (without PEI) not encounter the PET NPs."* An enzyme must
+   meet the particle; **TPA is small and diffusible, so a cytosolic sensor need
+   not.** Their own objection supports our architecture.
+4. ⚠️ **They argue AGAINST export — in HeLa:** *"the intracellular fluorescence
+   of PET-RB-NPs (without PETase@caps) remains constant, thus ruling out
+   efficient exocytosis."* Does not contradict 4i-iv (polystyrene, macrophages,
+   Ca²⁺-mediated), but **export may be exactly what changes between HeLa and
+   macrophages** — which makes the cell-type move load-bearing, not cosmetic.
+   Keep the export controls; always name the cell type a result came from.
+
+**4j-vi. ✅ THE MAMMALIAN CLAIM RE-VERIFIED LINE BY LINE.** TPAsense preprint
+re-read in full — **Scherer, Wenger, Gagsteiger, Turak & Höcker**, Bayreuth,
+posted **3 April 2026**, doi 10.64898/2026.04.03.716257, **still no journal
+version**. *"The TphC-sf-cpGFP fusions were expressed in E. coli and screened for
+activity in lysate"*; BL21(DE3)/Top10; wastewater tested with purified protein.
+**No mammalian line anywhere in the text.** Also: **every assay is at pH 8.0, no
+chromophore pKa, no pH titration** — independent confirmation that the missing
+pKa (§3 item 2) is missing from the source. cpGFP after **V283** (P61-G62 and
+K177-G178 gave no signal); PROSS = **9 mutations**. **No plasmid or sequence
+deposition stated** (no Addgene, no GenBank).
+
+**4j-vii. 🆕 MACROPHAGE HARM IS SIZE-DEPENDENT.** Makdissi *et al.*, ***Nature
+Metabolism*** 2026, **8**:2084–2101, doi 10.1038/s42255-026-01615-8. Kupffer
+cells are the **primary hepatic reservoir**; plastic accumulates in **lysosomes**;
+macrophages secrete more **apolipoproteins** → hepatocyte fat storage.
+**Microplastics are more harmful than nanoplastics.** Mouse study. Supports both
+the macrophage choice and the size axis — and repeats the §3 caution that these
+macrophages may already be impaired by the particles they must clear.
+
+**4j-viii. ⚠️ ONE FINDING THAT MUST NOT BE TRANSPLANTED.** Schindler & Leibler,
+***Macromolecules*** 2026, **59**(18):10304–10314, doi
+10.1021/acs.macromol.6c01357: degradation leaves **3–30 µm "fluffy" spherulitic
+clusters, 267–2429 per particle, 34–71% of initial volume** — *"at least 40% of
+the material actually remains in form of spherulitic clusters."* **Computed for
+~160 µm industrial flakes at 65–75 °C. It does not apply at 138 nm, and citing
+it as an intracellular result would be the exact category error this project
+exists to document.** It becomes relevant only if the experiment moves to
+1–10 µm particles — and then as a *prediction*, labelled as one.
+
+**4j-ix. ✅ 140 J/g VINDICATED** (4i-vi). 140, 140.1 and 145 J/g are all in use
+for 100% crystalline PET; subtracting cold-crystallisation enthalpy is standard.
+The 121 J/g value seen once is a patent outlier. **No correction needed.**
+
+**4j-x. FOR THE PREPRINT — cite *J. Comput. Aided Mol. Des.* 2026, doi
+10.1007/s10822-026-00849-8** (PMC13226364). It names as recurring errors
+*"interpreting docking scores as quantitative measures of binding affinity or as
+directly comparable metrics across targets, **receptor states**, or docking
+protocols"* and *"a single pose … does not establish binding mode, specificity,
+or biological activity."* That is this project's core finding **and** its
+conformer control, named by a 2026 review. No SBP case study, no experimental
+panel — it scoops nothing, and citing it strengthens the §1c posture.
+Supporting: bioRxiv 2026.08.03.742480 — **a quarter to a half of docking failures
+are scoring failures, not sampling failures.**
+
+**4j-xi. ❌ RESOLVED 2027-01-01, AND THIS ITEM WAS WRONG AS FILED.** It read:
+*"`scripts/sensor_design.py:70` says 62 °C, `CLAUDE.md` §3 item 3 says 59 °C …
+**62 °C is unsourced anywhere in this project.**"* **It is sourced.**
+`results/tpasense_construct_facts.md` §2 carries Supporting Table 1 transcribed
+in full — three melting transitions per variant, TphC T_M1 apo/+TPA of
+**43 / 57, 59 / 67, 61 / 66, 62 / 67 °C** for TPAsense1 / 2 / 3.1 / 3.2, with
+EC10/EC90 and K_D alongside. That granularity is not inventable.
+
+**So the error ran the other way: 62 °C is right for 3.2, and the 59 °C was the
+stale number** — TPAsense2's value applied to a 3.2-based construct. Corrected
+in §3 item 3 and `scripts/sensor_liability.py`, which also turned out to have
+the Tm **sign** backwards since `adda1ca`.
+
+⚠️ **HOW THIS ITEM CAME TO BE WRONG, because the pattern is the point.** The
+sweep grepped the preprint *body*, found 59 °C, could not read Table 1 (a
+bitmap), and declared 62 °C unsourced — **without opening the project's own
+canonical TPAsense record, which had the whole table.** That is §4g's own lesson
+("a summary of a source is not the source") committed against an *internal*
+file rather than an external one, in the same sweep that wrote the lesson down.
+**Check the project's own records before reporting a project fact as unsourced.**
+
+✅ **ONE THING STILL WORTH A LOOK, and it is the owner's:** Table 1 is a bitmap,
+so the transcription in `tpasense_construct_facts.md` §2 was made by reading the
+figure. It is internally consistent (43 → 59 → 61 → 62 tracks the PROSS
+stabilisation story, and `docs/pr-history.md` independently notes the 43 → 62
+rise) but has never been re-checked against the PDF. One glance at the table
+would settle it for good.
+
 **4g. PROCESS NOTE.** This sweep cost two claims and retired a pitch. It is the
 first time searching *narrowed* a framing instead of killing it. "No prior art
 found" ≠ "no prior art exists" — ~10 queries is not a systematic review.
-**UPDATED 2026-10-13: three sweeps, three costs — 2026-09-05 retired a pitch,
+**UPDATED 2027-01-01: four sweeps, four costs — 2026-09-05 retired a pitch,
 2026-09-20 caught a missed paper, 2026-10-13 changed the experimental design and
-nearly let a search error into outgoing mail. Twelve queries found what twelve
-queries three weeks earlier did not. Search again before you send.**
+nearly let a search error into outgoing mail, 2027-01-01 changed the experimental
+AXIS and found the substrate-preparation route three earlier sweeps had missed.
+Twelve queries found what twelve queries three weeks earlier did not. Search
+again before you send.**
+
+**🆕 WHAT THE FOURTH SWEEP ADDS TO THIS LESSON: ask "can this be done?", not
+only "has this been done?"** Three sweeps asked whether anyone had already run
+the experiment. None asked how the substrate would be built. That one question
+surfaced an entire literature — **polymer physics, not enzymology or cell
+biology** — carrying both the missing preparation route (4j-i) and the reason the
+experiment's axis was wrong (4j-ii, 4j-iii). A gap-shaped query only ever finds
+gap-shaped answers.
+
+**AND: go back for the verbatim sentence WITH its context.** Two sweeps running,
+a single sentence nearly entered the record overstated — "CryPET is cryomilled"
+(4i-i) and "PET under 200 nm is necessarily amorphous" (4j-iv). Both were caught
+the same way, and only because the check was made before writing. **A summary of
+a source is not the source.**
 
 **5. ✅ CONFORMER CONTROL (2026-09-05) — the council's last unmet precondition,
 and it STRENGTHENED the result.** `results/week3_conformer_control.csv`;
@@ -760,12 +952,53 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
 
 ### Immediate next steps for the current scope
 
-1. **The headline experiment is the crystallinity ladder run inside cells.**
-   Substrate series (~7% nanoprecipitated → 30–40% real bottle/fibre),
-   **DSC on every batch** — the step both source papers skipped — into the
-   published capsule system, in macrophages, read out as TPA.
+1. **The headline experiment is the degradability ladder run inside cells.**
+   Substrate series into the published capsule system, in macrophages, read out
+   as TPA, **with DSC on every batch** — the step both source papers skipped.
 
-   ⚠️ **REVISED 2026-10-13 (§3 item 4i). Two parts of this plan were naive:**
+   ⚠️⚠️ **REVISED AGAIN 2027-01-01 (§3 item 4j). THE AXIS WAS WRONG — walk
+   particle SIZE, not crystallinity at fixed size.** The old plan ("~7%
+   nanoprecipitated → 30–40% real bottle/fibre" at nanoparticle size) asks for a
+   variable combination PET may not permit. Three findings, any one of which is
+   enough:
+   - **Crystallinity and size are coupled.** A PET spherulite seed is
+     **Rs0 ≈ 1.5–1.6 µm** (4j-ii) — an order of magnitude *larger than a whole
+     138 nm particle*. Sub-200 nm polyesters were reported totally amorphous
+     (4j-iv — hypothesis, not law, and not on PET). **A 30%-crystalline 138 nm
+     PET particle may not be a constructible object.**
+   - **Crystallinity does not hold still during the assay.** It *rises* as the
+     amorphous fraction is consumed — modelled (4j-ii) and measured by XRD on
+     ~85 nm PET nanoparticles (4j-iii). A 30% rung does not stay at 30%.
+   - **THE BULK-VS-PARTICLE GAP, stated properly.** The annealing protocol
+     (4i-vi) yields **Ø6 mm × 1 mm disks**; the assay needs particles a
+     macrophage can eat. The one published controlled-crystallinity particle
+     route is **melt-quench-and-mill at 150–300 µm** (4j-i) — thermal, so it
+     does *not* reset crystallinity the way HFIP/TFA does, and it does not rely
+     on cryomilling, which fails on PET by surface melting (4i-v). **But
+     150–300 µm is above the ~10–20 µm phagocytic limit. The unsolved span is
+     ~200 nm to ~10 µm — precisely the phagocytosable range.** This paragraph is
+     the record of that gap; before 2027-01-01 it existed only in a reverted
+     commit message.
+
+   **→ The better-posed experiment: walk particle size across ~0.2–10 µm,
+   measure X_c on every batch BEFORE AND AFTER, read out TPA.** Feasible (size
+   fractionation is routine; nanoscale crystallinity control may be impossible),
+   physically motivated (4j-ii predicts size dependence via τh and a ~32 µm
+   degraded-layer thickness), matched to real exposure (§4f), and independently
+   corroborated — macrophage harm is itself size-dependent (4j-vii).
+   **Crystallinity is not abandoned; it rides along, because size brings it.**
+
+   **→ And the TPA readout gets a stronger argument.** Only the amorphous
+   fraction is cleaved (4j-ii), so **TPA yield directly measures amorphous
+   material consumed** — the physically meaningful quantity. Particle
+   fluorescence loss cannot separate that from dye dispersal, and the model
+   predicts most polymer *remains* as spherulitic residue even at high
+   conversion of the amorphous phase.
+
+   ⚠️ **REVISED 2026-10-13 (§3 item 4i). Two parts of this plan were naive.**
+   *(Both still apply under the 2027-01-01 axis change above — annealing is still
+   how you set X_c, and export controls are still mandatory. What changed is
+   which variable the arms differ in.)*
    - **Build the ladder by ANNEALING, not cryomilling.** Cryomilling PET
      "proved ineffective due to surface melting" (4i-v) — it would alter the
      variable being controlled. Use the 115 °C / ice-water-quench protocol with
@@ -781,6 +1014,13 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
      argument for a TPA readout** — an exported particle generates no
      terephthalate, whereas the published fluorescence readout cannot separate
      hydrolysis from dye loss or export (4i-iii).
+     ⚠️ **Nuance added 2027-01-01 (4j-v item 4): Liu et al. ran a control arguing
+     the OPPOSITE in HeLa** — intracellular PET-NP fluorescence stayed constant
+     without enzyme, *"thus ruling out efficient exocytosis."* Different cell
+     type, different polymer. **So export may be exactly what changes between
+     HeLa and macrophages**, which makes the cell-type move load-bearing rather
+     than cosmetic. Keep every control; always name the cell type a result came
+     from.
 2. **A mammalian-expressed TPA sensor is the enabling instrument and does not
    exist.** This is the one thing genuinely worth building. TPAsense's topology
    is published and TphC is fully characterised, so it is bounded work.
@@ -874,10 +1114,55 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
       figure covers only bases 689–1138 — uniqueness outside the polylinker is
       **not established anywhere in this project.**
    3. **Run the vendor's own analyzer.** Free, and it is the one that decides.
-   4. ⚠️ **mRNA SECONDARY STRUCTURE IS MODELLED NOWHERE IN THIS PROJECT.** No
-      folding free energy is computed at any stage. Needs ViennaRNA. This is the
-      one caveat from the original "run a vendor optimiser" warning that is
-      still fully open.
+   4. ✅ **mRNA SECONDARY STRUCTURE — CLOSED 2027-01-01.**
+      `python -m scripts.sensor_mrna_structure` (ViennaRNA 2.8.0, installed by
+      **pip** into `tphc`; cp311 Windows wheel, zero dependencies, numpy
+      untouched — do NOT `conda install` it). Deterministic at `--seed 37`.
+      Window scan → `results/sensor_mrna_windows.csv` (coordinates + ΔG only,
+      no sequence, so it is safe to commit).
+
+      **⛔ THERE IS NO PERCENTILE IN THE OUTPUT, AND RE-ADDING ONE WOULD BE A
+      REGRESSION.** One was built first and removed once measured:
+      - Uniform synonymous resampling gives a null at **GC 42.6%** against our
+        window's **54.4%**. GC drives folding directly, so ours scores 3rd
+        percentile on composition alone.
+      - **GC-matching by rejection is impossible, not merely slow.** Our 54.4%
+        is *above the maximum* (53.3%) of **20,000** uniform resamples of the
+        same 30 codons.
+      - The one GC-exact null — permuting the codons we actually used — is
+        degenerate: **only 2 of 30 positions** carry more than one distinct
+        codon, because most-frequent-codon design is near-deterministic.
+
+      All three say one thing: **this mRNA sits at the structured extreme of its
+      synonymous space as a direct consequence of using preferred human codons,
+      which are GC-rich.** No rearrangement fixes that, and a percentile would
+      have reported it as a failing grade. The module reports the **trade**
+      instead (GC and ΔG against how far you relax from top-1 codons) and draws
+      **no verdict** — same reasoning as §3 item 5's removed threshold.
+
+      **🆕 THE RESULT WORTH KNOWING: ΔG and start-codon accessibility are
+      ANTI-CORRELATED here.** Holding window GC ≥ 50%, the best-by-ΔG variant
+      (−27.10, +9.2 better) drives AUG unpaired probability **0.370 → 0.067**,
+      i.e. the start codon ends up *more* base-paired. The best-by-accessibility
+      variant reaches **0.980** at ΔG −36.90, no better than ours.
+      **5′ folding energy — the metric the literature and most optimisers use —
+      is the wrong objective if initiation is the concern.** Accessibility has
+      the clearer mechanistic link (the 43S must scan that codon), so the
+      emitted variant is the accessibility winner.
+
+      ⚠️ The emitted variant is **not a recommendation**: 10 changed codons, 4.4
+      GC points given up, never through `sensor_synthesis_check` or
+      `sensor_cloning` — the repair passes that cleared the poly-C(6) run and
+      the two 12 bp repeats ran on the ORIGINAL codons and do not carry over.
+      Output is `results/mammalian_tpa_sensor_5p_relaxed.fasta`, **gitignored by
+      the existing pattern** (verified).
+
+      ⚠️ **Scope the module does NOT cover:** the analysis starts at the 25 nt
+      verified vector arm, so the CMV-proximal 5′ UTR — outside the validated
+      region of the pcDNA3.1 transcription (bases 689–1138) — is **not** folded.
+      A promoter-proximal hairpin is invisible here. And ViennaRNA models naked
+      RNA at equilibrium; in a cell the mRNA is protein-coated and actively
+      unwound, so none of this predicts expression.
 
    ⚠️ **Sequence outputs are gitignored and must stay so** — TPAsense is
    CC BY-NC-ND, so nothing derived from it is published. The rule is now the
@@ -890,7 +1175,9 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
 5. **Measure product toxicity** — TPA + ethylene glycol released intracellularly
    at unknown local concentration; the ACS Nano authors flag this as unaddressed.
 6. **Before writing any of this up, search again.** Two pitches have died on
-   unsearched gaps. The current one survived ~10 queries, not a systematic review.
+   unsearched gaps. **Last sweep 2027-01-01 (§3 item 4j) — four sweeps, four
+   costs; the most recent changed the experimental axis.** None was a systematic
+   review. Ask "can this be done?" as well as "has this been done?" (§4g).
 
 ### PROCESS LESSON — apply before any future campaign
 
@@ -1095,6 +1382,8 @@ is not.
 | `WinError 2: cannot find the file specified` when launching an external tool, even though the path exists | Windows `subprocess`/`CreateProcess` will not resolve a *relative* forward-slash path that `os.path.isfile()` happily accepts against the CWD. Always resolve tool paths to absolute before `subprocess.run` — `scripts/docking.py` does this via `_resolve_exe()`. Applies equally to the FoldX wrapper still to be written. |
 | A codon-repair pass "runs" but changes nothing, leaving the defect in place with no error | **Membership, not count — and this file already warned about it one function away.** A repair guarded by `not any(site in trial for site in AVOID)` is **unsatisfiable** when it runs BEFORE restriction-site removal: the sequence still contains sites, so every candidate inherits them and every genuine fix is rejected silently. Guard on **`_site_count(trial) <= _site_count(dna)`** — "does not ADD a defect", never "contains no defect". The site-removal pass below it had carried a "Count, not membership" comment since Day 9 and the bug was reintroduced four lines above it (2026-12-24). Applies to any ordered repair pipeline where a later stage cleans what an earlier stage must tolerate. |
 | `conda run -n tphc python -c "<multi-line>"` dies with `NotImplementedError: Support for scripts where arguments contain newlines not implemented` | Known conda limitation, not a code bug. Write the snippet to a file in the scratchpad and run that instead. For files fetched from the web, run with `python -I` and pass the path as an argument. |
+| A stability script prints a Tm that goes **UP** under acidification, and nobody notices for the project's whole life | **Sign convention, and the verdict masked it.** FoldX reports total ΔG, so DEstabilisation makes ΔΔG **positive** (−63.16 → −60.26 = +2.90). `sensor_liability.py` **added** that to Tm, printing 65 °C from a base of 59, while `CLAUDE.md` recorded 53 °C from the same inputs. The two disagreed from the first commit (`adda1ca`) and neither flagged it, because *"still folded at 37 °C"* is true under either sign. **A derived quantity whose conclusion is robust to its own sign will not be checked by its conclusion.** Fixed by subtracting, and by `assert tm_acid < TM_APO` so the direction is enforced rather than trusted. |
+| A project fact is reported as "unsourced anywhere in this project" after searching only the external source | **Check the project's own canonical record first.** The 2027-01-01 sweep grepped the TPAsense preprint body for a Tm, found one variant's value, could not read Table 1 (a bitmap), and declared 62 °C unsourced — while `results/tpasense_construct_facts.md` §2 held the whole table transcribed. The same sweep wrote down the lesson *"a summary of a source is not the source"* and then committed it against an internal file. See §3 item 4j-xi. |
 
 ---
 
@@ -1130,7 +1419,9 @@ tphc-project/
 │   ├── sensor_design.py         TPAsense annotation + mammalian construct ★
 │   ├── sensor_synthesis_check.py  vendor + mammalian defect screen ★
 │   ├── sensor_cloning.py        order-ready pcDNA3.1(+) Gibson fragment ★
-│   └── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   ├── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   ├── sensor_liability.py      acid destabilisation + cathepsin triage
+│   └── sensor_mrna_structure.py  mRNA folding; no percentile by design ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──
 │   ├── week3_docking_vs_experiment.md    ★ 6/6 false positives; the core finding
@@ -1144,7 +1435,9 @@ tphc-project/
 │   ├── preprint_docking_case_study.md    ★ THE PREPRINT DRAFT — all edits here
 │   ├── week3_conformer_control.csv       ★ open/apo control, 3 chains
 │   ├── week3_conformer_control_itc.csv   ★ same control, ITC panel
-│   ├── prior_art_sweep_2026-10-13.md     ★ LATEST SWEEP — §3 item 4i in full
+│   ├── sensor_mrna_windows.csv           ★ 73-window ΔG scan (no sequence)
+│   ├── prior_art_sweep_2027-01-01.md     ★ LATEST SWEEP — §3 item 4j in full
+│   ├── prior_art_sweep_2026-10-13.md     ★ §3 item 4i in full
 │   ├── outreach_drafts.md                ★ the 4 emails + verified addresses
 │   │  ── superseded, kept for provenance ──
 │   ├── pitch_v2_tpa_readout.md           ⛔ ARCHIVED — gap was overstated (§3.4d)
