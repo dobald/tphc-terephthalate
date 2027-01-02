@@ -23,6 +23,15 @@
   pose-prediction gate does not license cross-ligand affinity ranking.
 - **THE ACTIVE PITCH IS `results/pitch_v3_crystallinity.md`** (since 2026-09-05).
   All pitch edits, revisions and rewrites go there and nowhere else.
+  **🔄 MAJOR REVISION 2027-01-01 — rewritten onto the PARTICLE-SIZE axis** (§3
+  item 4j, §5 next-step 1). It previously asked where on the *crystallinity* axis
+  intracellular hydrolase fails at fixed nanoparticle size; that question is not
+  answerable as posed. Also folded in: the mandatory export controls and the
+  ChemSusChem 37 °C paper from the 2026-10-13 sweep, which had never reached the
+  pitch, and the ACS Nano roadmap quote as the lead hook. The **Höcker cover
+  email inside it is marked SENT and must stay verbatim** — it cites a 2026-09-20
+  literature check and is a record of what went out, with a dated note beside it
+  listing what has changed for any follow-up.
   **TWO pitches are now ARCHIVED — never edit, update or send either:**
   - `results/week3_day14_collaboration_pitch.md` — central ask already answered
     in the literature (TPAsense existed).
