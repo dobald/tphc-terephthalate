@@ -422,6 +422,17 @@ does not depend on novelty.
 | Docking scores track molecular size more than affinity | Hitlist rank correlates with descriptors that themselves correlate with molecular weight; dedicated de-biasing strategies exist [1]. Large benchmarks rarely exceed r ≈ 0.60 for affinity. |
 | Independently parameterised scoring functions disagree | The founding premise of consensus scoring [2,3]. |
 | Structure predictors favour the apo state; confidence does not flag it | AF2 ensembles sit "in the local vicinity of the apo structure," demonstrated on D-allose and D-ribose binding proteins — **the same periplasmic-binding-protein fold family as TphC** [5]. |
+| Scores are not comparable across receptor states, and one pose establishes little | A 2026 review of recurring docking errors names both directly: "interpreting docking scores as quantitative measures of binding affinity or as directly comparable metrics across targets, **receptor states**, or docking protocols," and "a single pose … does not establish binding mode, specificity, or biological activity" [8]. |
+| Failures attributed to sampling are often scoring failures | Between a quarter and a half of docking failures are scoring rather than sampling failures [9]. |
+
+Reference [8] is worth singling out, because it names this study's central error
+*and* its principal control in the same two sentences. The error is §3.1 and
+§3.4 — reading a score as an affinity. The control is §3.3 and §3.4 — the same
+ligands re-docked into the open conformer, where terephthalate falls from first
+to fourth or last, which is precisely the "directly comparable metrics across
+receptor states" the review warns against, measured rather than asserted. That
+a 2026 review still lists both as *recurring* is the reason a worked example
+retains value after the phenomena are known.
 
 What we believe is uncommon is the *configuration*: a complete experimental
 specificity panel and ITC series published in the same paper as the docked
@@ -635,3 +646,9 @@ Conformational Ensembles. PMC11641424
 
 [7] Quiroga R, Villarreal MA. Vinardo: A Scoring Function Based on Autodock Vina
 Improves Scoring, Docking, and Virtual Screening. *PLoS One* 2016;11:e0155183.
+
+[8] Common errors and pitfalls in molecular docking studies.
+*J. Comput. Aided Mol. Des.* 2026. doi:10.1007/s10822-026-00849-8 (PMC13226364)
+
+[9] Assessing the relative contributions of sampling and scoring to docking
+failure. *bioRxiv* 2026.08.03.742480

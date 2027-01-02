@@ -259,13 +259,41 @@ docking failures are scoring failures, not sampling failures.**
 ---
 
 ## 5. Open item found in our own files
-**`scripts/sensor_design.py:70` says "Tm 62 C"; `CLAUDE.md:454` says "TPAsense's
-Tm 59 °C".** The preprint body gives 59 °C for TPAsense2 and says 3.x is
-"comparable" without a number; the per-variant values live in Table 1, which is a
-bitmap and was not machine-readable. `tpasense_construct_facts.md` records
-K_D 203 nM for 3.2 but no Tm. **62 °C is unsourced anywhere in this project.**
-It is a comment, affects no computation — but it is copy-outable. Flagged, not
-silently changed.
+
+> ### ❌ CORRECTED 2027-01-01, same day, before this record was relied on.
+> **The item below is wrong, and wrong in a way worth preserving.** `62 °C` is
+> **not** unsourced: `results/tpasense_construct_facts.md` §2 carries Supporting
+> Table 1 transcribed in full — three melting transitions per variant, TphC
+> T_M1 apo/+TPA of **43 / 57, 59 / 67, 61 / 66, 62 / 67 °C** for
+> TPAsense1 / 2 / 3.1 / 3.2, with EC10/EC90 and K_D alongside.
+>
+> **The error ran the other way.** 62 °C is correct for TPAsense3.2, the variant
+> the mammalian construct is built from; the **59 °C** was the stale figure —
+> TPAsense2's value, carried over from the retired v2 scope. Corrected in
+> `CLAUDE.md` §3 item 3 and in `scripts/sensor_liability.py`, which also turned
+> out to have had the Tm **sign** backwards since the first commit, printing
+> acidification *raising* Tm.
+>
+> **How it happened, because it is this record's own lesson turned inward.**
+> The sweep grepped the preprint *body*, found one variant's value, could not
+> read Table 1 (a bitmap), and declared the other unsourced — without opening
+> the project's own canonical TPAsense record, which held the whole table. §6
+> below says *"a summary of a source is not the source."* This was that, against
+> an **internal** file, in the same sweep that wrote the sentence down.
+>
+> **Still worth one look, and it is the owner's:** Table 1 is a bitmap, so §2's
+> transcription was made by reading the figure. It is internally consistent
+> (43 → 59 → 61 → 62 tracks the PROSS stabilisation story, and
+> `docs/pr-history.md` independently notes the 43 → 62 rise) but has never been
+> re-checked against the PDF.
+
+~~**`scripts/sensor_design.py:70` says "Tm 62 C"; `CLAUDE.md:454` says
+"TPAsense's Tm 59 °C".** The preprint body gives 59 °C for TPAsense2 and says
+3.x is "comparable" without a number; the per-variant values live in Table 1,
+which is a bitmap and was not machine-readable. `tpasense_construct_facts.md`
+records K_D 203 nM for 3.2 but no Tm. **62 °C is unsourced anywhere in this
+project.** It is a comment, affects no computation — but it is copy-outable.
+Flagged, not silently changed.~~
 
 ---
 

@@ -450,10 +450,29 @@ apo and bound pKa values — exactly what is unpublished.
 
 **3. Acid destabilisation is real but not limiting.**
 `python -m scripts.sensor_liability`. FoldX: ΔG −63.2 (pH 7.4) → −60.3 (pH 5.0)
-→ −59.2 (pH 4.5) = **+2.9 kcal/mol** at lysosomal pH, ~6 °C of Tm. From
-TPAsense's Tm 59 °C that leaves ~53 °C — still folded at 37 °C. Protease risk
-cannot be settled computationally; the worrying sites are the **cpGFP fusion
-linkers**, sequence unpublished.
+→ −59.2 (pH 4.5) = **+2.9 kcal/mol** at lysosomal pH, a **drop** of ~6 °C in Tm.
+From **TPAsense3.2's TphC Tm of 62 °C apo** that leaves **~56 °C** — still folded
+at 37 °C. Protease risk cannot be settled computationally; the worrying sites are
+the **cpGFP fusion linkers**, sequence unpublished.
+
+⚠️ **CORRECTED 2027-01-01, two errors at once. This line read "From TPAsense's
+Tm 59 °C that leaves ~53 °C."**
+- **Wrong variant.** 59 °C is **TPAsense2**, which the retired v2 scope was built
+  around. The mammalian construct is built from **TPAsense3.2**, whose TphC
+  domain melts at **62 °C** apo. Supporting Table 1 reports a different TphC Tm
+  for every variant — 43 / 59 / 61 / 62 °C for 1 / 2 / 3.1 / 3.2 — all
+  transcribed in `tpasense_construct_facts.md` §2.
+- **The script had the sign backwards since the first commit** (`adda1ca`).
+  FoldX reports total ΔG, so destabilisation makes ΔΔG *positive*; the code
+  **added** it to Tm and printed acidification *raising* Tm to 65 °C while this
+  file recorded 53 °C from the same inputs. The two disagreed for the project's
+  whole life and neither flagged it, because the verdict ("still folded at
+  37 °C") is true under either sign. Now asserted, not assumed — see the bug
+  ledger.
+- `results/pitch_v3_crystallinity.md` already said **62 °C → ~56 °C** and was
+  right all along; this file and the script were the stale ones. Archived
+  `pitch_v2_tpa_readout.md` says 59 °C and is **correct in its own context** —
+  it was written around TPAsense2. Not an error, so no correction there.
 
 **4. 🔬 SUBSTRATE + PRIOR-ART SWEEP (2026-09-05) — retired the v2 scope, opened
 the current one.** ~10 searches across forward citations, preprints, patents and
@@ -793,13 +812,33 @@ panel — it scoops nothing, and citing it strengthens the §1c posture.
 Supporting: bioRxiv 2026.08.03.742480 — **a quarter to a half of docking failures
 are scoring failures, not sampling failures.**
 
-**4j-xi. OPEN ITEM IN OUR OWN FILES.** `scripts/sensor_design.py:70` says
-**"Tm 62 C"**; `CLAUDE.md` §3 item 3 says **"TPAsense's Tm 59 °C"**. The preprint
-body gives 59 °C for TPAsense2 and "comparable" for 3.x without a number (Table 1
-is a bitmap, not machine-readable); `tpasense_construct_facts.md` records
-K_D 203 nM for 3.2 but no Tm. **62 °C is unsourced anywhere in this project.**
-It is a comment and affects no computation, but it is copy-outable. **Flagged,
-deliberately not silently changed.**
+**4j-xi. ❌ RESOLVED 2027-01-01, AND THIS ITEM WAS WRONG AS FILED.** It read:
+*"`scripts/sensor_design.py:70` says 62 °C, `CLAUDE.md` §3 item 3 says 59 °C …
+**62 °C is unsourced anywhere in this project.**"* **It is sourced.**
+`results/tpasense_construct_facts.md` §2 carries Supporting Table 1 transcribed
+in full — three melting transitions per variant, TphC T_M1 apo/+TPA of
+**43 / 57, 59 / 67, 61 / 66, 62 / 67 °C** for TPAsense1 / 2 / 3.1 / 3.2, with
+EC10/EC90 and K_D alongside. That granularity is not inventable.
+
+**So the error ran the other way: 62 °C is right for 3.2, and the 59 °C was the
+stale number** — TPAsense2's value applied to a 3.2-based construct. Corrected
+in §3 item 3 and `scripts/sensor_liability.py`, which also turned out to have
+the Tm **sign** backwards since `adda1ca`.
+
+⚠️ **HOW THIS ITEM CAME TO BE WRONG, because the pattern is the point.** The
+sweep grepped the preprint *body*, found 59 °C, could not read Table 1 (a
+bitmap), and declared 62 °C unsourced — **without opening the project's own
+canonical TPAsense record, which had the whole table.** That is §4g's own lesson
+("a summary of a source is not the source") committed against an *internal*
+file rather than an external one, in the same sweep that wrote the lesson down.
+**Check the project's own records before reporting a project fact as unsourced.**
+
+✅ **ONE THING STILL WORTH A LOOK, and it is the owner's:** Table 1 is a bitmap,
+so the transcription in `tpasense_construct_facts.md` §2 was made by reading the
+figure. It is internally consistent (43 → 59 → 61 → 62 tracks the PROSS
+stabilisation story, and `docs/pr-history.md` independently notes the 43 → 62
+rise) but has never been re-checked against the PDF. One glance at the table
+would settle it for good.
 
 **4g. PROCESS NOTE.** This sweep cost two claims and retired a pitch. It is the
 first time searching *narrowed* a framing instead of killing it. "No prior art
@@ -1066,10 +1105,55 @@ Re-docked the physiological panel into 7NDR (open/apo) chains A, B, C.
       figure covers only bases 689–1138 — uniqueness outside the polylinker is
       **not established anywhere in this project.**
    3. **Run the vendor's own analyzer.** Free, and it is the one that decides.
-   4. ⚠️ **mRNA SECONDARY STRUCTURE IS MODELLED NOWHERE IN THIS PROJECT.** No
-      folding free energy is computed at any stage. Needs ViennaRNA. This is the
-      one caveat from the original "run a vendor optimiser" warning that is
-      still fully open.
+   4. ✅ **mRNA SECONDARY STRUCTURE — CLOSED 2027-01-01.**
+      `python -m scripts.sensor_mrna_structure` (ViennaRNA 2.8.0, installed by
+      **pip** into `tphc`; cp311 Windows wheel, zero dependencies, numpy
+      untouched — do NOT `conda install` it). Deterministic at `--seed 37`.
+      Window scan → `results/sensor_mrna_windows.csv` (coordinates + ΔG only,
+      no sequence, so it is safe to commit).
+
+      **⛔ THERE IS NO PERCENTILE IN THE OUTPUT, AND RE-ADDING ONE WOULD BE A
+      REGRESSION.** One was built first and removed once measured:
+      - Uniform synonymous resampling gives a null at **GC 42.6%** against our
+        window's **54.4%**. GC drives folding directly, so ours scores 3rd
+        percentile on composition alone.
+      - **GC-matching by rejection is impossible, not merely slow.** Our 54.4%
+        is *above the maximum* (53.3%) of **20,000** uniform resamples of the
+        same 30 codons.
+      - The one GC-exact null — permuting the codons we actually used — is
+        degenerate: **only 2 of 30 positions** carry more than one distinct
+        codon, because most-frequent-codon design is near-deterministic.
+
+      All three say one thing: **this mRNA sits at the structured extreme of its
+      synonymous space as a direct consequence of using preferred human codons,
+      which are GC-rich.** No rearrangement fixes that, and a percentile would
+      have reported it as a failing grade. The module reports the **trade**
+      instead (GC and ΔG against how far you relax from top-1 codons) and draws
+      **no verdict** — same reasoning as §3 item 5's removed threshold.
+
+      **🆕 THE RESULT WORTH KNOWING: ΔG and start-codon accessibility are
+      ANTI-CORRELATED here.** Holding window GC ≥ 50%, the best-by-ΔG variant
+      (−27.10, +9.2 better) drives AUG unpaired probability **0.370 → 0.067**,
+      i.e. the start codon ends up *more* base-paired. The best-by-accessibility
+      variant reaches **0.980** at ΔG −36.90, no better than ours.
+      **5′ folding energy — the metric the literature and most optimisers use —
+      is the wrong objective if initiation is the concern.** Accessibility has
+      the clearer mechanistic link (the 43S must scan that codon), so the
+      emitted variant is the accessibility winner.
+
+      ⚠️ The emitted variant is **not a recommendation**: 10 changed codons, 4.4
+      GC points given up, never through `sensor_synthesis_check` or
+      `sensor_cloning` — the repair passes that cleared the poly-C(6) run and
+      the two 12 bp repeats ran on the ORIGINAL codons and do not carry over.
+      Output is `results/mammalian_tpa_sensor_5p_relaxed.fasta`, **gitignored by
+      the existing pattern** (verified).
+
+      ⚠️ **Scope the module does NOT cover:** the analysis starts at the 25 nt
+      verified vector arm, so the CMV-proximal 5′ UTR — outside the validated
+      region of the pcDNA3.1 transcription (bases 689–1138) — is **not** folded.
+      A promoter-proximal hairpin is invisible here. And ViennaRNA models naked
+      RNA at equilibrium; in a cell the mRNA is protein-coated and actively
+      unwound, so none of this predicts expression.
 
    ⚠️ **Sequence outputs are gitignored and must stay so** — TPAsense is
    CC BY-NC-ND, so nothing derived from it is published. The rule is now the
@@ -1289,6 +1373,8 @@ is not.
 | `WinError 2: cannot find the file specified` when launching an external tool, even though the path exists | Windows `subprocess`/`CreateProcess` will not resolve a *relative* forward-slash path that `os.path.isfile()` happily accepts against the CWD. Always resolve tool paths to absolute before `subprocess.run` — `scripts/docking.py` does this via `_resolve_exe()`. Applies equally to the FoldX wrapper still to be written. |
 | A codon-repair pass "runs" but changes nothing, leaving the defect in place with no error | **Membership, not count — and this file already warned about it one function away.** A repair guarded by `not any(site in trial for site in AVOID)` is **unsatisfiable** when it runs BEFORE restriction-site removal: the sequence still contains sites, so every candidate inherits them and every genuine fix is rejected silently. Guard on **`_site_count(trial) <= _site_count(dna)`** — "does not ADD a defect", never "contains no defect". The site-removal pass below it had carried a "Count, not membership" comment since Day 9 and the bug was reintroduced four lines above it (2026-12-24). Applies to any ordered repair pipeline where a later stage cleans what an earlier stage must tolerate. |
 | `conda run -n tphc python -c "<multi-line>"` dies with `NotImplementedError: Support for scripts where arguments contain newlines not implemented` | Known conda limitation, not a code bug. Write the snippet to a file in the scratchpad and run that instead. For files fetched from the web, run with `python -I` and pass the path as an argument. |
+| A stability script prints a Tm that goes **UP** under acidification, and nobody notices for the project's whole life | **Sign convention, and the verdict masked it.** FoldX reports total ΔG, so DEstabilisation makes ΔΔG **positive** (−63.16 → −60.26 = +2.90). `sensor_liability.py` **added** that to Tm, printing 65 °C from a base of 59, while `CLAUDE.md` recorded 53 °C from the same inputs. The two disagreed from the first commit (`adda1ca`) and neither flagged it, because *"still folded at 37 °C"* is true under either sign. **A derived quantity whose conclusion is robust to its own sign will not be checked by its conclusion.** Fixed by subtracting, and by `assert tm_acid < TM_APO` so the direction is enforced rather than trusted. |
+| A project fact is reported as "unsourced anywhere in this project" after searching only the external source | **Check the project's own canonical record first.** The 2027-01-01 sweep grepped the TPAsense preprint body for a Tm, found one variant's value, could not read Table 1 (a bitmap), and declared 62 °C unsourced — while `results/tpasense_construct_facts.md` §2 held the whole table transcribed. The same sweep wrote down the lesson *"a summary of a source is not the source"* and then committed it against an internal file. See §3 item 4j-xi. |
 
 ---
 
@@ -1324,7 +1410,9 @@ tphc-project/
 │   ├── sensor_design.py         TPAsense annotation + mammalian construct ★
 │   ├── sensor_synthesis_check.py  vendor + mammalian defect screen ★
 │   ├── sensor_cloning.py        order-ready pcDNA3.1(+) Gibson fragment ★
-│   └── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   ├── sensor_pka_test.py       pKa robustness: the decision is pKa-free ★
+│   ├── sensor_liability.py      acid destabilisation + cathepsin triage
+│   └── sensor_mrna_structure.py  mRNA folding; no percentile by design ★
 ├── results/
 │   │  ── THE ONES THAT MATTER ──
 │   ├── week3_docking_vs_experiment.md    ★ 6/6 false positives; the core finding
@@ -1338,6 +1426,7 @@ tphc-project/
 │   ├── preprint_docking_case_study.md    ★ THE PREPRINT DRAFT — all edits here
 │   ├── week3_conformer_control.csv       ★ open/apo control, 3 chains
 │   ├── week3_conformer_control_itc.csv   ★ same control, ITC panel
+│   ├── sensor_mrna_windows.csv           ★ 73-window ΔG scan (no sequence)
 │   ├── prior_art_sweep_2027-01-01.md     ★ LATEST SWEEP — §3 item 4j in full
 │   ├── prior_art_sweep_2026-10-13.md     ★ §3 item 4i in full
 │   ├── outreach_drafts.md                ★ the 4 emails + verified addresses

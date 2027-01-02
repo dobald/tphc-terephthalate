@@ -3,8 +3,24 @@ scripts/sensor_liability.py
 
 Would a TphC-based sensor survive a phagolysosome? Two separate liabilities:
 ACID DESTABILISATION and PROTEOLYSIS. They are independent properties and both
-need checking; TPAsense's published engineering addressed THERMAL stability
-(Tm 59 C), which is a third thing again.
+need checking; TPAsense's published engineering addressed THERMAL stability,
+which is a third thing again.
+
+WHICH Tm. Supporting Table 1 reports THREE melting transitions per variant and
+a different TphC Tm for each variant (results/tpasense_construct_facts.md S2):
+
+    variant        TphC T_M1  -/+ TPA     sf-cpGFP    mScarlet3
+    TPAsense1         43 / 57 C              77 C         --
+    TPAsense2         59 / 67 C              77 C        103 C
+    TPAsense3.1       61 / 66 C              76 C        103 C
+    TPAsense3.2       62 / 67 C              75 C        103 C
+
+This module anchors on TPAsense3.2 apo, 62 C, because that is the variant
+scripts/sensor_design.py builds the mammalian construct from. An earlier version
+of this file used 59 C, which is TPAsense2 -- the variant the retired v2 scope
+was designed around. The apo value is the right anchor here: the question is
+whether the LIGAND-FREE protein survives acidification, so the +TPA figure
+would flatter it.
 
 PART 1 -- acid destabilisation (FoldX Stability at varying pH)
     Run separately; results hardcoded below from:
@@ -37,6 +53,10 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STRUCTURE = os.path.join(PROJECT_ROOT, "results", "foldx", "WT_Repair.pdb")
 
 from scripts.setup import AA_3TO1, STANDARD_AA
+
+# TPAsense3.2 TphC domain, apo, Supporting Table 1. See the docstring for
+# why 3.2 and why apo, and for the other variants' values.
+TM_APO = 62
 
 # FoldX Stability, total dG (kcal/mol). Lower = more stable.
 FOLDX_PH = {7.4: -63.1568, 5.0: -60.2556, 4.5: -59.2049}
@@ -71,11 +91,24 @@ def main():
     print(f"  ddG > +2.0 as a deprioritising threshold -- so the pH shift alone is")
     print(f"  more destabilising than most single mutations we tested.")
     print()
-    # Rough Tm consequence: dTm ~ ddG / dS, dS ~ 0.45 kcal/mol/K typical at Tm
-    dtm = ddg / 0.45
+    # Rough Tm consequence: dTm ~ ddG / dS, dS ~ 0.45 kcal/mol/K typical at Tm.
+    #
+    # SIGN. FoldX reports total dG, so DEstabilisation makes ddg POSITIVE
+    # (-63.16 -> -60.26 = +2.90). A destabilised protein melts LOWER, so the Tm
+    # shift is a SUBTRACTION. The original version of this line added it and
+    # printed a Tm going UP under acidification -- 65 C from a base of 59 --
+    # while CLAUDE.md recorded 53 C from the same inputs. The two disagreed
+    # from the first commit onward and neither flagged it, because the verdict
+    # ("still folded at 37 C") is true under either sign. Assert the direction
+    # rather than trusting the arithmetic to stay right.
+    assert ddg >= 0, "ddG should be positive for acid DEstabilisation"
+    drop = ddg / 0.45
+    tm_acid = TM_APO - drop
     print(f"  Rough Tm consequence: dTm ~ ddG/dS with dS ~0.45 kcal/mol/K gives")
-    print(f"  about {dtm:.0f} C. TPAsense reports Tm 59 C, so ~{59 + dtm:.0f} C at")
-    print(f"  lysosomal pH -- still comfortably above 37 C.")
+    print(f"  a DROP of about {drop:.0f} C. TPAsense3.2's TphC domain melts at")
+    print(f"  {TM_APO} C apo, leaving ~{tm_acid:.0f} C at lysosomal pH -- still")
+    print(f"  comfortably above 37 C.")
+    assert tm_acid < TM_APO
     print()
     print("  => VERDICT: acid destabilisation alone is NOT disqualifying.")
     print("     The protein should remain folded at 37 C and pH 5. This is the")
